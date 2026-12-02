@@ -13,20 +13,20 @@ const W = 480;
 const H = 400;
 
 // Exact firmware boot timing from body/firmware/include/gizmo/assets_generated.h
-const BOOT_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 11, 12, 13, 12, 11, 10, 10, 12, 13, 12, 14];
-const BOOT_PERIOD_MS = 125;
-const BOOT_CHIME_AT_MS = 2875;
+export const BOOT_SLOTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 11, 12, 13, 12, 11, 10, 10, 12, 13, 12, 14];
+export const BOOT_PERIOD_MS = 125;
+export const BOOT_CHIME_AT_MS = 2875;
 const BOOT_MIN_MS = 5050;
 
 // Smooth 4-stage blink sequence from web/app/app/gizmo-character.tsx
 // RGBA gizmo-sheet.webp layout (4x3, 360x360 cells):
 //   0=open, 1=lid-1, 2=lid-2, 3=lid-3, 4=shut
 //   5..11 = listen-1..7
-const BLINK_STEPS = [
+export const BLINK_STEPS = [
   [1, 0], [2, 28], [3, 56], [4, 84], [3, 140], [2, 176], [1, 212], [0, 248],
 ];
-const LISTEN_SLOTS = [5, 6, 7, 8, 9, 10, 11, 11, 11, 11, 11, 11, 11, 11, 10, 9, 10, 11, 11, 11];
-const ACTION_PERIOD_MS = 130;
+export const LISTEN_SLOTS = [5, 6, 7, 8, 9, 10, 11, 11, 11, 11, 11, 11, 11, 11, 10, 9, 10, 11, 11, 11];
+export const ACTION_PERIOD_MS = 130;
 
 const BOOT_CELL_W = 480;
 const BOOT_CELL_H = 360;

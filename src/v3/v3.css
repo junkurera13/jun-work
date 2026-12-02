@@ -1,0 +1,1510 @@
+:root {
+  --page: #f1f1f1;
+  --col: min(380px, calc(100vw - 32px));
+  /* until the script gives each widget its squircle (main.js) */
+  --radius: 60px;
+  --mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --soft-mono: "Roboto Mono Variable", ui-monospace, monospace;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  scrollbar-width: none;
+}
+/* the endless list (main.js) adjusts the scroll itself when it moves
+   widgets, so the browser mustn't also try to hold things in place */
+html {
+  overflow-anchor: none;
+}
+/* the PLAY pieces' stages spill past the column; on a phone that mustn't
+   scroll the page sideways */
+body {
+  overflow-x: clip;
+}
+/* the solid grey sits on html only: on body it would paint over the
+   gradient and grain below (body::before) */
+html {
+  background: var(--page);
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* The page grey, barely moving: a slightly lighter glow top left, a
+   slightly deeper patch bottom right, and a fine grain over it all. Fixed
+   to the screen, under everything. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(90% 70% at 15% 10%, #fbfbfb, transparent 75%),
+    radial-gradient(80% 70% at 90% 95%, #dedede, transparent 75%),
+    var(--page);
+}
+
+/* Progressive blur along the top and bottom edges: stacked layers, each
+   blurring twice as much as the last over a band nearer the edge, with a
+   soft wash of the page colour over them. */
+.edge {
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  height: 128px;
+  pointer-events: none;
+}
+.edge--top {
+  top: 0;
+  --dir: to top;
+}
+.edge--bottom {
+  bottom: 0;
+  --dir: to bottom;
+}
+.edge i {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(var(--b));
+  backdrop-filter: blur(var(--b));
+  -webkit-mask-image: linear-gradient(var(--dir), transparent var(--s), #000 calc(var(--s) + 12.5%), #000 calc(var(--s) + 37.5%), transparent calc(var(--s) + 50%));
+  mask-image: linear-gradient(var(--dir), transparent var(--s), #000 calc(var(--s) + 12.5%), #000 calc(var(--s) + 37.5%), transparent calc(var(--s) + 50%));
+}
+.edge i:nth-child(1) { --b: 0.5px; --s: 0%; }
+.edge i:nth-child(2) { --b: 1px; --s: 12.5%; }
+.edge i:nth-child(3) { --b: 2px; --s: 25%; }
+.edge i:nth-child(4) { --b: 4px; --s: 37.5%; }
+.edge i:nth-child(5) { --b: 8px; --s: 50%; }
+.edge i:nth-child(6) {
+  --b: 16px;
+  -webkit-mask-image: linear-gradient(var(--dir), transparent 62.5%, #000 75%);
+  mask-image: linear-gradient(var(--dir), transparent 62.5%, #000 75%);
+}
+.edge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--dir), transparent, rgb(241 241 241 / 0.7));
+}
+
+.page {
+  width: var(--col);
+  margin: 0 auto;
+}
+
+/* tiny text, set off to the top left of the stack, each line nudged a
+   little differently */
+.note {
+  position: fixed;
+  z-index: 2;
+  top: 40px;
+  right: calc(50% + var(--col) / 2 + 28px);
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #111;
+  white-space: nowrap;
+}
+.note span {
+  display: block;
+}
+.note span:nth-child(1),
+.note span:nth-child(2) {
+  padding-left: 30px;
+}
+.note span:nth-child(3) {
+  margin-top: 4px;
+}
+.note-dot {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 6px 0 0 58px;
+  border-radius: 50%;
+  background: #111;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin: 0;
+  /* room to scroll the first and last widgets clear of the blur */
+  padding: 40px 0 112px;
+  list-style: none;
+}
+.stack--play {
+  gap: calc(var(--col) * 0.24);
+}
+
+.widget {
+  position: relative;
+  /* heights are set as a share of the column's width, so they scale with it */
+  height: calc(var(--col) * var(--r));
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+/* cards that open the panel (main.js: opens) */
+.widget--opens {
+  cursor: pointer;
+}
+
+/* the bulge overlay (main.js): under the widget's own content */
+.bulge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ---- the about widget ----
+   A smooth, even grey that lightens toward the bottom (the colours are
+   sampled from the reference), with soft white mono text. */
+.widget--glass {
+  background: linear-gradient(180deg, #9c9c9c, #b8b8b8);
+  color: #fff;
+  will-change: transform, opacity;
+}
+
+.about {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px clamp(26px, calc(var(--col) * 0.1), 40px) 44px;
+  font-family: var(--soft-mono);
+}
+.about-label {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.55;
+}
+.about-text {
+  /* a little below the middle, with room above the button */
+  margin: auto 0 24px;
+  font-size: clamp(13.5px, calc(var(--col) * 0.042), 16px);
+  font-weight: 400;
+  line-height: 1.5;
+  /* fades in down the paragraph, as in the reference */
+  -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.75), #000 85%);
+  mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.75), #000 85%);
+  text-wrap: pretty;
+}
+/* a small, quiet pill under the text, on its left edge */
+.glass-btn {
+  align-self: flex-start;
+  height: 34px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  font: 500 12px var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 160ms ease, scale 160ms ease;
+}
+.glass-btn:hover {
+  background: rgb(255 255 255 / 0.3);
+}
+.glass-btn:active {
+  scale: 0.96;
+}
+.glass-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.widget-label {
+  position: absolute;
+  /* clear of the squircle's long corner and the bulge's rim, lined up
+     with the about card's text */
+  top: clamp(26px, calc(var(--col) * 0.09), 34px);
+  left: clamp(26px, calc(var(--col) * 0.1), 40px);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+}
+
+.tabs {
+  position: fixed;
+  z-index: 2;
+  left: 50%;
+  bottom: 36px;
+  translate: -50% 0;
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #a3a3a3;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.tab[aria-selected="true"] {
+  background: #3a1cf5;
+}
+.tab:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+}
+
+/* no room beside the stack on narrow screens: the note sits above it */
+@media (max-width: 860px) {
+  .note {
+    top: 24px;
+    right: auto;
+    left: calc(50% - var(--col) / 2 + 6px);
+  }
+  .stack {
+    padding-top: 112px;
+  }
+}
+
+/* ---- the Slate widget ----
+   Dark slate grey with a faint stone grain and a soft cloudiness, under
+   the same bulge as the other widgets. */
+.widget--slate {
+  color: #fff;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #45494e, #36393d);
+  will-change: transform, opacity;
+}
+/* the wordmark, centred on the card, in a pale stone grey, with the line
+   from Slate's landing page under it */
+.slate-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, calc(var(--col) * 0.058), 22px);
+  /* the room on top lowers the pair, so the wordmark sits near the
+     card's middle and the line hangs below it */
+  padding: calc(var(--col) * 0.06) clamp(26px, calc(var(--col) * 0.1), 40px) 0;
+}
+.slate-card-wordmark {
+  width: 85%;
+  aspect-ratio: 588.4 / 100;
+  background: linear-gradient(180deg, #c4c7cb, #8f9398);
+  -webkit-mask: url("/slate/slate-wordmark.svg") center / contain no-repeat;
+  mask: url("/slate/slate-wordmark.svg") center / contain no-repeat;
+}
+/* two short lines of uppercase mono, well clear of the card's edges */
+.slate-line {
+  max-width: calc(var(--col) * 0.68);
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-family: var(--mono);
+  font-size: clamp(10px, calc(var(--col) * 0.0303), 11.5px);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: rgb(228 230 232 / 0.76);
+}
+
+/* ---- the Oddbox Kids widget ----
+   The app's hero art fills the card, framed on Gizmo (sitting on the
+   right of the picture), under the bulge as glass over it, with the
+   Oddbox wordmark over the sky. */
+.widget--oddbox {
+  background: #1d4fd8;
+  color: #fff;
+}
+.widget--oddbox .bulge {
+  z-index: 1;
+}
+.oddbox-hero {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 92% 50%;
+  pointer-events: none;
+}
+/* the stacked ODD / BOX wordmark (as on the home page: Michroma, thickened
+   with a stroke of its own colour), in white */
+.oddbox-wordmark {
+  position: absolute;
+  z-index: 2;
+  /* in the open sky on the left, clear of the castle on the right */
+  top: 17%;
+  left: clamp(26px, calc(var(--col) * 0.1), 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12em;
+  padding-left: 0.14em;
+  font-family: "Michroma", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(27px, calc(var(--col) * 0.092), 35px);
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: #fff;
+  -webkit-text-stroke: 0.16em currentColor;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 10px rgb(8 20 60 / 0.25));
+}
+
+
+/* ---- the Cast widget ----
+   Cast's landing hero, framed on the woman in profile at its middle (the
+   headline and copy either side fall outside the card), on the hero's own
+   teal, under the bulge as glass over it, with the Cast mark top left. */
+.widget--cast {
+  background: #75bec5;
+}
+.widget--cast .bulge {
+  z-index: 1;
+}
+.cast-hero {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 52% 50%;
+  /* nudged right, so she sits right of centre; the strip it opens on the
+     left is the card's own teal, the same as the picture's */
+  translate: 6% 0;
+  pointer-events: none;
+}
+.cast-mark {
+  position: absolute;
+  z-index: 2;
+  top: clamp(26px, calc(var(--col) * 0.09), 34px);
+  left: clamp(26px, calc(var(--col) * 0.1), 40px);
+  width: clamp(30px, calc(var(--col) * 0.1), 38px);
+  height: auto;
+  color: #0b0c0d;
+}
+
+/* ---- PLAY widgets: the live 3D pieces (main.js) ----
+   Bare, like the Gizmo: no card, straight on the page (--page tells the
+   tea scene to paint nothing behind itself). */
+.widget--play {
+  --page: transparent;
+  --nudge: 0;
+  color: #111;
+}
+.play-stage {
+  position: absolute;
+  inset: 0;
+}
+.play-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.widget--play .live-choc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: calc(var(--col) * 1.15);
+  aspect-ratio: 453 / 1104;
+  translate: -50% -50%;
+}
+.live-choc img,
+.live-choc canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.live-choc canvas {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.live-choc.is-live canvas {
+  opacity: 1;
+}
+.live-choc.is-live img {
+  visibility: hidden;
+}
+
+/* ---- a bare widget: a 3D piece with no card (main.js: the Gizmo) ----
+   Its canvas is --spill times the widget's width, centred, so the device
+   alone fills the width. It sits under its neighbours, so the spare,
+   transparent canvas over them doesn't catch their clicks. */
+.widget {
+  z-index: 1;
+}
+.widget--bare {
+  z-index: 0;
+  overflow: visible;
+}
+.widget--bare .play-stage {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: calc(100% * var(--spill));
+  aspect-ratio: var(--aspect, 1);
+  translate: calc(-50% + var(--col) * var(--nudge)) calc(-50% + var(--col) * var(--y, 0));
+}
+.gizmo-canvas {
+  opacity: 0;
+  transition: opacity 350ms ease;
+  filter: drop-shadow(0 22px 28px rgb(0 0 0 / 0.22)) drop-shadow(0 4px 8px rgb(0 0 0 / 0.14));
+}
+.is-live > .gizmo-canvas {
+  opacity: 1;
+}
+
+/* ---- the panel (panel.js) ---- */
+.panel-open {
+  overflow: hidden;
+}
+.panel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  /* a plain dim, not a blur: blurring the whole page every frame of the
+     fade is what made it stutter */
+  background: rgb(232 232 232 / 0.72);
+}
+/* the about card's glass: the same smooth grey, and (panel.js) the same
+   squircle and bulge */
+.panel {
+  position: fixed;
+  z-index: 11;
+  /* the panel's contents size themselves to it (cqw) */
+  container-type: size;
+  --pad-y: clamp(24px, 6cqh, 64px);
+  --pad-x: clamp(28px, 7cqw, 96px);
+  --close: 40px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #9c9c9c, #b8b8b8);
+  color: #fff;
+  will-change: transform, opacity;
+}
+.panel:focus {
+  outline: none;
+}
+.panel[hidden],
+.panel-backdrop[hidden] {
+  display: none;
+}
+/* the x: a quiet pill like the about card's MORE, set in from the
+   squircle's corner */
+.panel-close {
+  position: absolute;
+  z-index: 2;
+  top: var(--pad-y);
+  right: var(--pad-x);
+  width: var(--close);
+  height: var(--close);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+  cursor: pointer;
+  transition: scale 160ms ease, background-color 160ms ease;
+}
+.panel-close:hover {
+  background: rgb(255 255 255 / 0.3);
+}
+.panel-close:active {
+  scale: 0.92;
+}
+.panel-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.panel-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* the panel's contents (filled by whoever opens it) */
+.panel-body {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* the full about: the card's label, text and pills, given room. The text
+   scrolls if the panel is too small for it (on phones). */
+.panel-about {
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(var(--close), auto) minmax(0, 1fr) auto;
+  gap: clamp(16px, 3cqh, 32px);
+  padding: var(--pad-y) var(--pad-x);
+  font-family: var(--soft-mono);
+}
+.panel-about .about-label {
+  justify-self: start;
+  align-self: center;
+}
+.panel-about-text {
+  align-self: center;
+  max-width: 62ch;
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  font-size: clamp(12px, 1.55cqw, 19px);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.panel-about-text::-webkit-scrollbar {
+  display: none;
+}
+.panel-about-text p {
+  margin: 0 0 0.9em;
+}
+.panel-about-text p:last-child {
+  margin-bottom: 0;
+}
+.panel-about-text a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.panel-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.panel-links .glass-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* a project's panel (Slate's): its title top left, in caps, set in from
+   the squircle's corner like the about panel's label, on one row: the
+   name, then the site and the year, quieter */
+.panel-project {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(var(--close), auto) minmax(0, 1fr);
+  gap: clamp(16px, 3cqh, 32px);
+  padding: var(--pad-y) var(--pad-x);
+  font-family: var(--mono);
+}
+.panel-title {
+  text-transform: uppercase;
+}
+.panel-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-self: center;
+  padding-right: calc(var(--close) + 12px);
+  column-gap: clamp(16px, 2.4cqw, 32px);
+  row-gap: 0.4em;
+  font-size: clamp(11px, 1.1cqw, 13px);
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+.panel-title-name {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 500;
+}
+.panel-title-meta {
+  color: rgb(255 255 255 / 0.76);
+  text-decoration: none;
+}
+a.panel-title-meta {
+  transition: color 160ms ease;
+}
+a.panel-title-meta:hover {
+  color: #fff;
+}
+a.panel-title-meta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* a project's line: what it is, in a sentence or two, on a card pinned
+   to the panel's bottom left corner, the same place on every panel, held
+   straight while the pieces around it are scattered. The screenshots'
+   corners, the about card's MORE glass, mono in sentence case. */
+.panel-note {
+  position: absolute;
+  z-index: 5;
+  left: var(--pad-x);
+  bottom: var(--pad-y);
+  box-sizing: border-box;
+  /* sized with the panel's canvas, where it has one (--z, its zoom), so
+     it keeps to the room left for it there, and never wider than the
+     Gizmo's device column */
+  max-width: min(calc(330px * var(--z, 1)), 28cqw);
+  margin: 0;
+  padding: calc(12px * var(--z, 1)) calc(16px * var(--z, 1));
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.2);
+  font-family: var(--mono);
+  font-size: max(10px, calc(12.5px * var(--z, 1)));
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: #fff;
+}
+
+/* ---- Slate's panel: its pieces (main.js: SLATE_PANEL) ----
+   A loose canvas, like the Gizmo's: the pieces scattered by hand, each a
+   little askew and overlapping its neighbours a touch, like prints and
+   parts dropped on a table. Laid out in px at the canvas's design size
+   (main.js: CANVAS), and zoomed as a whole to fit the room under the
+   title, so it holds its arrangement at any size. */
+.slp {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.slp-canvas {
+  position: relative;
+  width: 1100px;
+  height: 640px;
+}
+.slp-canvas > * {
+  position: absolute;
+  margin: 0;
+}
+.slp-item {
+  display: block;
+  height: auto;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #141414;
+  box-shadow:
+    0 22px 44px -22px rgb(20 22 28 / 0.55),
+    0 4px 10px rgb(20 22 28 / 0.12);
+}
+.slp-landing {
+  left: 0;
+  top: 8px;
+  width: 458px;
+  aspect-ratio: 16 / 10;
+  rotate: -2deg;
+}
+.slp-onboarding {
+  left: 32px;
+  top: 314px;
+  width: 374px;
+  aspect-ratio: 16 / 10;
+  rotate: 2.5deg;
+  z-index: 1;
+}
+/* the real screenshot: the floating composer over Pinterest, cropped
+   round the bar */
+.slp-composer {
+  left: 362px;
+  top: 398px;
+  width: 470px;
+  aspect-ratio: 1600 / 727;
+  rotate: -1.5deg;
+  z-index: 2;
+}
+/* the working widget: its floor (464px) zoomed to a 260px patch */
+.slp-working {
+  left: 504px;
+  top: 34px;
+  width: 260px;
+  height: 260px;
+  rotate: 3deg;
+  z-index: 1;
+}
+.slp-working .slp-floor {
+  zoom: 0.5603; /* 260 / 464 */
+}
+.slp-icon {
+  left: 826px;
+  top: 22px;
+  width: 92px;
+  height: auto;
+  rotate: -5deg;
+  filter: drop-shadow(0 14px 18px rgb(20 22 28 / 0.3));
+  pointer-events: none;
+}
+.slp-mark {
+  width: 40px;
+  aspect-ratio: 56 / 52;
+  -webkit-mask: url("/slate/slate-mark.svg") center / contain no-repeat;
+  mask: url("/slate/slate-mark.svg") center / contain no-repeat;
+}
+.slp-mark--dark {
+  left: 958px;
+  top: 52px;
+  rotate: 6deg;
+  background: #1c1c1c;
+}
+.slp-mark--light {
+  left: 1036px;
+  top: 34px;
+  rotate: -4deg;
+  background: #fff;
+}
+.slp-wordmark {
+  width: 176px;
+  aspect-ratio: 588.4 / 100;
+  background: #1c1c1c;
+  -webkit-mask: url("/slate/slate-wordmark.svg") center / contain no-repeat;
+  mask: url("/slate/slate-wordmark.svg") center / contain no-repeat;
+}
+.slp-canvas > .slp-wordmark {
+  left: 868px;
+  top: 158px;
+  rotate: 2deg;
+}
+/* the metallic one, as on the Slate card: on the card's own dark slate
+   grey, so it reads */
+.slp-metal {
+  left: 840px;
+  top: 222px;
+  display: grid;
+  place-items: center;
+  padding: 22px 30px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #45494e, #36393d);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 22px 44px -22px rgb(20 22 28 / 0.55);
+  rotate: -3deg;
+  z-index: 1;
+}
+.slp-wordmark--metal {
+  background: linear-gradient(180deg, #c4c7cb, #8f9398);
+}
+.slp-voice {
+  left: 834px;
+  top: 370px;
+  width: 266px;
+  height: 150px;
+  z-index: 3;
+}
+.slp-voice .vp {
+  position: absolute;
+}
+.slp-voice .vp:first-child {
+  left: 14px;
+  top: 0;
+  rotate: 2.5deg;
+}
+.slp-voice .vp:last-child {
+  left: 4px;
+  top: 78px;
+  rotate: -2deg;
+}
+
+/* ---- Slate's voice pills (voice-pill.js), at the app's sizes ----
+   The Right ⌘ bar's box narrowed to a pill: 54px tall, a 42px round
+   button, then 28 bars. Its smoky glass is native on the Mac (a dark
+   frosted blur under the page); here it's the app's own solid fallback
+   (as on Windows), with the same rim of light. */
+.vp {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 54px;
+  padding: 6px 18px 6px 6px;
+  box-sizing: border-box;
+  border-radius: 27px;
+  background: rgb(22 22 24 / 0.94);
+  box-shadow: 0 16px 34px -14px rgb(0 0 0 / 0.45);
+}
+/* the rim: a hairline of light, brightest top left and bottom right
+   (the app's own, quick.css) */
+.vp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    165deg,
+    rgb(255 255 255 / 0.36) 0%,
+    rgb(255 255 255 / 0.18) 28%,
+    rgb(255 255 255 / 0.06) 50%,
+    rgb(255 255 255 / 0.18) 72%,
+    rgb(255 255 255 / 0.36) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.vp-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.85);
+}
+.vp-mark {
+  width: 17px;
+  height: 17px;
+  background: #fff;
+  -webkit-mask: url("/slate/slate-mark.svg") center / contain no-repeat;
+  mask: url("/slate/slate-mark.svg") center / contain no-repeat;
+}
+.vp-wave {
+  flex: none;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-left: 8px;
+  overflow: hidden;
+}
+.vp-wave i {
+  flex: none;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: #fff;
+  transform: scaleY(0.12);
+}
+.vp-wave.is-idle i {
+  animation: vp-wob 600ms ease-in-out infinite alternate;
+}
+.vp-wave.is-speaking i {
+  animation: none;
+  transition: transform 90ms linear;
+  filter: drop-shadow(0 0 5px rgb(255 128 80 / 0.6));
+}
+@keyframes vp-wob {
+  to {
+    transform: scaleY(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vp-wave.is-idle i {
+    animation: none;
+    transform: scaleY(0.5);
+  }
+}
+
+/* ---- the Gizmo's panel (main.js: GIZMO_PANEL) ----
+   In the room under the title: the live device on the left, and beside
+   it the pictures, scattered loosely, each a little askew and overlapping
+   its neighbours a touch, like prints dropped on a table. They're placed
+   and sized as shares of their own area (each sized by its height, so its
+   shape holds), which is about 1.3 times as wide as tall. */
+.gzp {
+  display: grid;
+  grid-template-columns: 32% minmax(0, 1fr);
+  gap: clamp(16px, 3cqw, 48px);
+  min-height: 0;
+}
+.gzp-device {
+  position: relative;
+  min-height: 0;
+}
+/* the device's canvas fills its column. It needs a size of its own: the
+   Gizmo sets the canvas's pixel size from its displayed size every frame,
+   so an unsized canvas grows by its pixel ratio each frame without end. */
+.gzp-device .gizmo-canvas {
+  position: absolute;
+  left: -13%;
+  top: -7%;
+  display: block;
+  width: 126%;
+  height: 106%;
+}
+.gzp-collage {
+  position: relative;
+  min-height: 0;
+  container-type: size;
+}
+.gzp-item {
+  position: absolute;
+  width: auto;
+  object-fit: cover;
+  border-radius: clamp(8px, 2.2cqh, 16px);
+  box-shadow:
+    0 22px 44px -22px rgb(20 22 28 / 0.55),
+    0 4px 10px rgb(20 22 28 / 0.12);
+  pointer-events: none;
+}
+.gzp-web {
+  left: 0;
+  top: 2%;
+  height: 38%;
+  aspect-ratio: 1440 / 900;
+  rotate: -2.5deg;
+}
+.gzp-backseat {
+  left: 50%;
+  top: 0;
+  height: 50%;
+  aspect-ratio: 819 / 1024;
+  rotate: 3deg;
+  z-index: 1;
+}
+/* the boot flipbook, on its own black, like the device's screen */
+.gzp-boot {
+  left: 4%;
+  top: 46%;
+  height: 30%;
+  aspect-ratio: 480 / 360;
+  background-color: #000;
+  background-repeat: no-repeat;
+  rotate: 2deg;
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.gzp-hand {
+  left: 36%;
+  top: 46%;
+  height: 50%;
+  aspect-ratio: 751 / 953;
+  rotate: -3.5deg;
+  z-index: 2;
+}
+.gzp-world {
+  left: 71%;
+  top: 52%;
+  height: 44%;
+  aspect-ratio: 749 / 1024;
+  rotate: 2deg;
+  z-index: 1;
+}
+/* Gizmo himself: no print, just him, standing at the front, bottom left */
+.gzp-character {
+  position: absolute;
+  left: 1%;
+  top: 64%;
+  height: 36%;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  z-index: 4;
+  cursor: pointer;
+  filter: drop-shadow(0 10px 14px rgb(20 22 28 / 0.3));
+}
+
+.csp {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.csp-canvas {
+  position: relative;
+  width: 1100px;
+  height: 640px;
+}
+.csp-canvas > * {
+  position: absolute;
+  margin: 0;
+}
+.csp-item {
+  display: block;
+  height: auto;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #08090a;
+  box-shadow:
+    0 22px 44px -22px rgb(20 22 28 / 0.55),
+    0 4px 10px rgb(20 22 28 / 0.12);
+}
+.csp-landing {
+  left: 0;
+  top: 8px;
+  width: 462px;
+  aspect-ratio: 1920 / 998;
+  background: #81c8cd;
+  rotate: -2deg;
+  z-index: 2;
+}
+.csp-models {
+  left: 24px;
+  top: 268px;
+  width: 404px;
+  aspect-ratio: 896 / 540;
+  rotate: 2deg;
+  z-index: 1;
+}
+.csp-discover {
+  left: 438px;
+  top: 42px;
+  width: 416px;
+  aspect-ratio: 3420 / 2058;
+  rotate: 2.5deg;
+  z-index: 1;
+}
+.csp-studio {
+  left: 372px;
+  top: 334px;
+  width: 436px;
+  aspect-ratio: 888 / 540;
+  rotate: -1.5deg;
+  z-index: 2;
+}
+.csp-modal {
+  left: 838px;
+  top: 4px;
+  width: 258px;
+  aspect-ratio: 1340 / 1644;
+  rotate: -3deg;
+  z-index: 3;
+}
+.csp-brand {
+  left: 850px;
+  top: 342px;
+  width: 148px;
+  height: 148px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #08090a;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 22px 44px -22px rgb(20 22 28 / 0.55);
+  rotate: 3.5deg;
+  z-index: 3;
+}
+.csp-brand-svg {
+  width: 68px;
+  height: auto;
+  color: #81c8cd;
+  transition: color 200ms ease, transform 240ms cubic-bezier(0.34, 1.8, 0.5, 1);
+}
+.csp-brand:hover .csp-brand-svg {
+  animation: csp-logo-cycle 1.5s linear infinite;
+  transform: scale(1.06);
+}
+@keyframes csp-logo-cycle {
+  0%, 100% { color: #81c8cd; }
+  33% { color: #ffffff; }
+  66% { color: #bfff00; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .csp-brand:hover .csp-brand-svg {
+    animation: none;
+  }
+}
+.csp-mark {
+  height: auto;
+  filter: drop-shadow(0 10px 14px rgb(20 22 28 / 0.22));
+}
+.csp-mark--dark {
+  left: 1030px;
+  top: 358px;
+  width: 48px;
+  color: #0b0c0d;
+  rotate: -7deg;
+}
+.csp-mark--lime {
+  left: 1026px;
+  top: 432px;
+  width: 52px;
+  color: #bfff00;
+  rotate: 6deg;
+}
+.csp-pill {
+  left: 832px;
+  top: 524px;
+  width: 264px;
+  aspect-ratio: 788 / 214;
+  rotate: -2deg;
+  z-index: 3;
+}
+
+.icp {
+  position: relative;
+  min-height: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow:
+    0 22px 44px -22px rgb(20 22 28 / 0.45),
+    0 4px 10px rgb(20 22 28 / 0.12);
+}
+.icp-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+/* ---- Oddbox Kids' panel (main.js: ODDBOX_PANEL) ----
+   A loose canvas like Slate's and Cast's (laid out at the canvas's design
+   size, zoomed to fit): the website tour and the app's hero up top, its
+   episodes dropped in a loose pile below, the avatar menu, and the brand
+   (the stacked logo, the show's logo on its sky blue, the hopping Gizmo
+   on its yellow, the palette) round the right. The brand pieces are the
+   home page's (layout.css), restyled here the same. */
+.obp {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.obp-canvas {
+  position: relative;
+  width: 1066px;
+  height: 640px;
+}
+.obp-canvas > * {
+  position: absolute;
+  margin: 0;
+}
+.obp-item {
+  display: block;
+  height: auto;
+  overflow: hidden;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 22px 44px -22px rgb(20 22 28 / 0.55),
+    0 4px 10px rgb(20 22 28 / 0.12);
+}
+.obp-web {
+  left: 0;
+  top: 8px;
+  width: 440px;
+  aspect-ratio: 840 / 486;
+  rotate: -2deg;
+  z-index: 1;
+}
+/* the app's home: its hero art, with the show's title over the sky */
+.obp-hero {
+  left: 470px;
+  top: 24px;
+  width: 380px;
+  aspect-ratio: 1000 / 558;
+  rotate: 2.5deg;
+  background: #1f9cf0;
+}
+.obp-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.obp-hero .obp-show {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+}
+/* the show's logo: "The adventures of" over GIZMO, pink in a white
+   outline, in its Luckiest Guy */
+.obp-show,
+.obp-showcard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: "Luckiest Guy", cursive, sans-serif;
+  line-height: 0.9;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.obp-show-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+.obp-show-main {
+  margin-top: 3px;
+  font-size: 36px;
+  color: #f9027b;
+  -webkit-text-stroke: 0.12em #fff;
+  paint-order: stroke fill;
+}
+.obp-showcard {
+  left: 56px;
+  top: 300px;
+  width: 220px;
+  height: 128px;
+  justify-content: center;
+  background: #1f9cf0;
+  rotate: 2.5deg;
+}
+.obp-showcard .obp-show-eyebrow {
+  font-size: 12px;
+}
+.obp-showcard .obp-show-main {
+  font-size: 46px;
+}
+/* the hopping Gizmo, on its yellow */
+.obp-loader {
+  left: 236px;
+  top: 404px;
+  width: 138px;
+  height: 138px;
+  display: grid;
+  place-items: center;
+  padding-top: 26px;
+  box-sizing: border-box;
+  background: #fdf802;
+  rotate: -4deg;
+  z-index: 1;
+}
+.obp-hop {
+  width: 62px;
+  height: 62px;
+  transform-origin: 50% 100%;
+  animation: obp-jump 900ms cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+@keyframes obp-jump {
+  0%   { transform: translateY(0) scale(1.12, 0.88); }
+  15%  { transform: translateY(0) scale(0.94, 1.06); }
+  50%  { transform: translateY(-36px) scale(1, 1); }
+  85%  { transform: translateY(0) scale(0.96, 1.04); }
+  100% { transform: translateY(0) scale(1.12, 0.88); }
+}
+/* his pupils look round: top right, bottom right, bottom left, top left */
+.obp-pupils {
+  animation: obp-look 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes obp-look {
+  0%, 19%   { transform: translate(2.1px, -2.3px); }
+  25%, 44%  { transform: translate(2.1px, 2.3px); }
+  50%, 69%  { transform: translate(-2.1px, 2.3px); }
+  75%, 94%  { transform: translate(-2.1px, -2.3px); }
+  100%      { transform: translate(2.1px, -2.3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obp-hop,
+  .obp-pupils {
+    animation: none;
+  }
+}
+/* the episodes, a loose pile */
+.obp-ep {
+  width: 200px;
+  aspect-ratio: 420 / 236;
+}
+.obp-ep--1 { left: 404px; top: 300px; rotate: -4deg; }
+.obp-ep--2 { left: 590px; top: 290px; rotate: 3deg; z-index: 1; }
+.obp-ep--3 { left: 430px; top: 430px; rotate: 2deg; z-index: 2; }
+.obp-ep--4 { left: 614px; top: 446px; rotate: -2.5deg; z-index: 3; }
+/* the add-a-child menu, cropped to the modal (its own corners, about
+   the screenshots' at this size) */
+.obp-avatar {
+  left: 862px;
+  top: 0;
+  width: 186px;
+  aspect-ratio: 614 / 996;
+  border-radius: 13px;
+  rotate: -3deg;
+  z-index: 2;
+}
+/* the stacked ODD / BOX logo on white (Michroma, thickened with a stroke
+   of its own colour) */
+.obp-logo {
+  left: 846px;
+  top: 340px;
+  width: 168px;
+  height: 140px;
+  display: grid;
+  place-items: center;
+  rotate: 3deg;
+  z-index: 2;
+}
+.obp-logo-stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-left: 0.14em;
+  font-family: "Michroma", ui-sans-serif, system-ui, sans-serif;
+  font-size: 28px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: #000;
+  -webkit-text-stroke: 0.16em currentColor;
+  paint-order: stroke fill;
+}
+/* the palette, four dots in a loose row */
+.obp-swatches {
+  left: 860px;
+  top: 516px;
+  display: flex;
+  rotate: -3deg;
+}
+.obp-swatches span {
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 10px 18px -10px rgb(20 22 28 / 0.5);
+}
+
+/* ---- Slate's widget at work (main.js: SLATE_PANEL, slate-waves.js) ----
+   Exactly its home-screen widget: the rules below are copied from ~/slate
+   (src/slate/home.css: .os in dark mode, .tile, .tile-l, .tile-slate,
+   .slate-top, .slate-wordmark, .slate-computer, .slate-say and its live
+   shimmer), scoped to .slp-os so they stay out of this page's way. It sits
+   on a patch of its dark home floor (--floor), with room round it for
+   the light, zoomed down on the canvas (.slp-working). */
+@font-face {
+  font-family: "Allo";
+  src: url("/slate/fonts/AlloVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+.slp-floor {
+  display: grid;
+  place-items: center;
+  width: calc(352px + 2 * 56px);
+  height: calc(352px + 2 * 56px);
+  /* the screenshots' 12px corners, once it's zoomed down (.slp-working) */
+  border-radius: calc(12px / 0.5603);
+  background: #141414;
+  box-shadow:
+    0 40px 80px -40px rgb(20 22 28 / 0.6),
+    0 8px 18px rgb(20 22 28 / 0.14);
+}
+.slp-os {
+  --u: 168px;
+  --gap: 16px;
+  --r: 32px;
+  --spring-open: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring-pop-ms: 380ms;
+  --spring-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
+  --spring-bubble: linear(0, 0.023, 0.085, 0.173, 0.279, 0.394, 0.511, 0.624, 0.729, 0.823, 0.904, 0.972, 1.026, 1.067, 1.096, 1.115, 1.124, 1.126, 1.122, 1.113, 1.101, 1.088, 1.073, 1.058, 1.044, 1.031, 1.02, 1.01, 1.002, 0.995, 0.991, 0.987, 0.985, 0.984, 0.984, 0.985, 0.986, 0.988, 0.989, 0.991, 1);
+  /* dark mode */
+  --paper: #202020;
+  --paper-2: #2c2c2c;
+  --h-ink: #f5f5f5;
+  --h-ink-2: rgb(245 245 245 / 0.62);
+  --h-ink-3: rgb(245 245 245 / 0.36);
+  --floor: #141414;
+  font-feature-settings: "ss01", "cv11";
+  font-family: "Allo", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--h-ink);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.slp-os .tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: var(--tile, var(--paper));
+  color: var(--tile-ink, var(--h-ink));
+  outline: none;
+}
+/* size l: two units by two */
+.slp-os .tile-l {
+  width: calc(2 * var(--u) + var(--gap));
+  height: calc(2 * var(--u) + var(--gap));
+}
+.slp-os .tile-slate {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 20px 22px 22px;
+  background: var(--paper);
+  /* the working light: silver on the dark floor */
+  --wave-rgb: 222 228 240;
+  --wave-alpha: 0.065;
+}
+.slp-os .tile-slate[data-lit] {
+  overflow: visible;
+}
+.slp-os .slate-waves {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.slp-os .slate-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.slp-os .slate-wordmark {
+  flex: none;
+  width: 100px;
+  height: 17px;
+  background: linear-gradient(180deg, #9a9a9a, #6a6a6a);
+  -webkit-mask: url("/slate/slate-wordmark.svg") left center / contain no-repeat;
+  mask: url("/slate/slate-wordmark.svg") left center / contain no-repeat;
+}
+.slp-os .slate-computer {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--paper-2);
+  color: var(--h-ink);
+}
+/* Slate is using its computer right now */
+.slp-os .slate-computer.is-active {
+  background: #00c853;
+  color: #fff;
+}
+.slp-os .slate-say {
+  margin: auto 0 0;
+  font-size: 26px;
+  font-weight: 620;
+  letter-spacing: -0.032em;
+  line-height: 1.12;
+  color: var(--h-ink-3);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.slp-os .slate-say-strong {
+  color: var(--h-ink);
+}
+.slp-os .slate-say-live {
+  background: linear-gradient(90deg, var(--h-ink-3) 0%, var(--h-ink-3) 35%, var(--h-ink) 50%, var(--h-ink-3) 65%, var(--h-ink-3) 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: slp-shimmer 2.2s linear infinite;
+}
+@keyframes slp-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}

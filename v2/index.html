@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Jun Park — generalist product designer building Oddware."
+    />
+    <meta name="theme-color" content="#f2f0eb" />
+    <meta name="color-scheme" content="only light" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>jun park</title>
+    <link rel="stylesheet" href="/src/recorder/recorder.css" />
+    <script type="module" src="/src/recorder/main.js"></script>
+  </head>
+  <body>
+    <main class="desk" aria-label="Jun Park portable recorder">
+      <canvas
+        id="recorder-canvas"
+        aria-label="Interactive 3D Dieter Rams inspired portable recorder resting on honed white marble with About, Play, and Work buttons"
+      ></canvas>
+
+      <nav class="sr-controls" aria-label="Recorder channels">
+        <button type="button" data-btn="0" aria-pressed="false">About</button>
+        <button type="button" data-btn="1" aria-pressed="true">Play</button>
+        <button type="button" data-btn="2" aria-pressed="false">Work</button>
+      </nav>
+
+      <button
+        class="desk-sound"
+        type="button"
+        aria-label="Toggle hardware sound"
+        aria-pressed="true"
+        title="Sound"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 9.5h3.5L13 5.5v13l-4.5-4H5z" />
+          <path class="waves" d="M16.5 9.2a4 4 0 0 1 0 5.6M19 6.8a7.4 7.4 0 0 1 0 10.4" />
+          <path class="muted" d="m16.5 9.5 4.5 5m0-5-4.5 5" />
+        </svg>
+      </button>
+
+      <p class="desk-fallback" hidden>
+        Jun Park — WebGL2 is required to view the interactive 3D recorder.
+      </p>
+    </main>
+  </body>
+</html>

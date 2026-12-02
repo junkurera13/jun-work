@@ -52,7 +52,7 @@ async function build() {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
   // ---- renderer, scene, camera ----
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -617,8 +617,9 @@ async function build() {
   return {
     attach(el) {
       host = el;
-      const page = getComputedStyle(document.documentElement).getPropertyValue("--page").trim();
-      if (page) scene.background.set(page);
+      const page = getComputedStyle(el).getPropertyValue("--page").trim();
+      if (page === "transparent") scene.background = null;
+      else if (page) (scene.background ??= new THREE.Color()).set(page);
       reset();
       shown = false;
       host.append(canvas);

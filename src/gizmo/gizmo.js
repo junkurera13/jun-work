@@ -52,19 +52,33 @@ function hitAABB(ro, rd, bMin, bMax) {
   return tMax >= Math.max(tMin, 0) ? Math.max(tMin, 0) : null;
 }
 
-const BODY_BOX = { min: [-1.07, -1.03, -0.22], max: [0.98, 1.03, 0.22] };
+// (One row of speaker holes is taken out of the model (gizmo.frag.glsl:
+// shorten()), so it is 0.0542 shorter and everything above the grille sits
+// 0.0271 lower than designed.)
+const BODY_BOX = { min: [-1.07, -1.003, -0.22], max: [0.98, 1.003, 0.22] };
 
 const HIT_ZONES = [
-  { id: "ptt",    min: [-1.07, -0.24, -0.14], max: [-0.85, 0.78, 0.14] },
-  { id: "up",     min: [0.87, 0.36, -0.12],   max: [0.98, 0.69, 0.12] },
-  { id: "down",   min: [0.87, 0.04, -0.12],   max: [0.98, 0.36, 0.12] },
-  { id: "select", min: [0.87, -0.35, -0.12],  max: [0.98, -0.14, 0.12] },
+  { id: "ptt",    min: [-1.07, -0.267, -0.14], max: [-0.85, 0.753, 0.14] },
+  { id: "up",     min: [0.87, 0.333, -0.12],   max: [0.98, 0.663, 0.12] },
+  { id: "down",   min: [0.87, 0.013, -0.12],   max: [0.98, 0.333, 0.12] },
+  { id: "select", min: [0.87, -0.377, -0.12],  max: [0.98, -0.167, 0.12] },
 ];
 
 /**
  * Mount the 3D Oddware Gizmo 1 in host. Returns controller API + destroy().
+ * Options: fill, how much of the canvas the device's bounding sphere fills
+ * (larger zooms in); pixelRatio, canvas pixels per CSS pixel (above the
+ * screen's own ratio it supersamples, for smoother edges); tilt, instead
+ * of dragging to spin it all the way round, it leans gently toward the
+ * pointer while hovered, up to { yaw, pitch } radians, and settles back
+ * when the pointer leaves (buttons still click; the page still scrolls);
+ * controls, which buttons respond (ids from HIT_ZONES; all by default);
+ * onDeviceClick, called on a click (no drag) on the device but not on a
+ * button, with the pointer event.
  */
-export function mountGizmo(host) {
+export function mountGizmo(host, { fill = FILL, pixelRatio, tilt, controls, onDeviceClick } = {}) {
+  const zones = controls ? HIT_ZONES.filter((z) => controls.includes(z.id)) : HIT_ZONES;
+  if (reduceMotion) tilt &&= { yaw: 0, pitch: 0 };
   const canvas = document.createElement("canvas");
   canvas.className = "gizmo-canvas";
   host.append(canvas);
@@ -138,6 +152,9 @@ export function mountGizmo(host) {
   let activePointer = null;
   let downHit = null;
   let pttHeld = false;
+  // tilt mode: where the hover is easing it toward
+  let tiltYaw = REST.y;
+  let tiltPitch = REST.x;
 
   // Smooth spring state for physical button depressions
   let pttPress = 0;
@@ -181,7 +198,7 @@ export function mountGizmo(host) {
     if (!ray) return null;
     let bestId = null;
     let bestT = Infinity;
-    for (const z of HIT_ZONES) {
+    for (const z of zones) {
       const ht = hitAABB(ray.ro, ray.rd, z.min, z.max);
       if (ht !== null && ht < bestT) {
         bestT = ht;
@@ -226,14 +243,21 @@ export function mountGizmo(host) {
       }
       return;
     }
-    host.style.cursor = "grabbing";
+    if (!tilt) host.style.cursor = "grabbing";
   };
 
   const onMove = (e) => {
+    if (tilt) {
+      const r = canvas.getBoundingClientRect();
+      const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      tiltYaw = REST.y + nx * tilt.yaw;
+      tiltPitch = REST.x + ny * tilt.pitch;
+    }
     if (!dragging || e.pointerId !== activePointer) {
       const hoverHit = pickControl(e.clientX, e.clientY);
-      if (hoverHit) host.style.cursor = "pointer";
-      else if (hitsDevice(e.clientX, e.clientY)) host.style.cursor = "grab";
+      if (hoverHit || (onDeviceClick && hitsDevice(e.clientX, e.clientY))) host.style.cursor = "pointer";
+      else if (!tilt && hitsDevice(e.clientX, e.clientY)) host.style.cursor = "grab";
       else host.style.cursor = "";
       return;
     }
@@ -253,9 +277,9 @@ export function mountGizmo(host) {
         pttHoldingListen = false;
         screen.pttUp(performance.now());
       }
-      host.style.cursor = "grabbing";
+      host.style.cursor = tilt ? "" : "grabbing";
     }
-    if (pttHeld) return;
+    if (pttHeld || tilt) return;
 
     const sens = 0.0085;
     yaw += dx * sens;
@@ -269,7 +293,7 @@ export function mountGizmo(host) {
     dragging = false;
     activePointer = null;
     host.releasePointerCapture?.(e.pointerId);
-    host.style.cursor = "grab";
+    host.style.cursor = tilt ? "" : "grab";
 
     const now = performance.now();
     if (pttHeld) {
@@ -285,6 +309,9 @@ export function mountGizmo(host) {
       downHit = null;
       return;
     }
+
+    // (not on pointercancel: on touch, that's the page starting to scroll)
+    if (moved < 6 && !downHit && e.type === "pointerup") onDeviceClick?.(e);
 
     // Tactile physical clicks on the right-edge rocker & select buttons (no screen action)
     if (moved < 6) {
@@ -302,8 +329,13 @@ export function mountGizmo(host) {
     downHit = null;
   };
 
+  const onLeave = () => {
+    tiltYaw = REST.y;
+    tiltPitch = REST.x;
+  };
+
   const onDblClick = (e) => {
-    if (!hitsDevice(e.clientX, e.clientY)) return;
+    if (tilt || !hitsDevice(e.clientX, e.clientY)) return;
     e.stopPropagation();
     yaw = REST.y;
     pitch = REST.x;
@@ -316,7 +348,9 @@ export function mountGizmo(host) {
   host.addEventListener("pointerup", onUp);
   host.addEventListener("pointercancel", onUp);
   host.addEventListener("dblclick", onDblClick);
-  host.style.touchAction = "none";
+  host.addEventListener("pointerleave", onLeave);
+  // (tilt mode doesn't drag, so touches may scroll the page as usual)
+  host.style.touchAction = tilt ? "" : "none";
 
   // Pause raymarching cleanly when scrolled out of view in the WORK list
   const io = new IntersectionObserver(([entry]) => {
@@ -332,7 +366,7 @@ export function mountGizmo(host) {
   let lastPitch = NaN;
 
   const resize = () => {
-    const dpr = Math.min(1.75, devicePixelRatio || 1);
+    const dpr = pixelRatio ?? Math.min(1.75, devicePixelRatio || 1);
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) {
@@ -386,7 +420,14 @@ export function mountGizmo(host) {
       needsRender = true;
     }
 
-    if (!dragging && (Math.abs(vYaw) > 0.0008 || Math.abs(vPitch) > 0.0008)) {
+    if (tilt) {
+      // ease toward the hover's lean, and settle exactly once there
+      const k = 1 - Math.exp(-6 * dt);
+      yaw += (tiltYaw - yaw) * k;
+      pitch += (tiltPitch - pitch) * k;
+      if (Math.abs(tiltYaw - yaw) < 1e-4) yaw = tiltYaw;
+      if (Math.abs(tiltPitch - pitch) < 1e-4) pitch = tiltPitch;
+    } else if (!dragging && (Math.abs(vYaw) > 0.0008 || Math.abs(vPitch) > 0.0008)) {
       yaw += vYaw * dt;
       pitch = Math.max(-1.25, Math.min(1.25, pitch + vPitch * dt));
       const damp = Math.exp(-5.2 * dt);
@@ -424,8 +465,8 @@ export function mountGizmo(host) {
 
     const aspect = canvas.width / canvas.height;
     curTanH = Math.tan(FOV / 2);
-    const distH = MODEL_R / (FILL * curTanH);
-    const distW = MODEL_R / (FILL * curTanH * aspect);
+    const distH = MODEL_R / (fill * curTanH);
+    const distW = MODEL_R / (fill * curTanH * aspect);
     curDist = Math.max(distH, distW);
 
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -477,6 +518,7 @@ export function mountGizmo(host) {
       host.removeEventListener("pointerup", onUp);
       host.removeEventListener("pointercancel", onUp);
       host.removeEventListener("dblclick", onDblClick);
+      host.removeEventListener("pointerleave", onLeave);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
       canvas.remove();
     },

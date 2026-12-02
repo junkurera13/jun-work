@@ -20,7 +20,7 @@ uniform float uSelectPress; // 0..1 physical press of right circular Select butt
 // ---------------------------------------------------------------------------
 const float MAT_SHELL    = 1.0; // matte bead-blasted acid-yellow polycarbonate
 const float MAT_SCREEN   = 2.0; // flush glossy OLED cover glass (samples uScreen)
-const float MAT_DARK     = 3.0; // recessed speaker holes, mic pinhole, screws, lens barrel
+const float MAT_DARK     = 3.0; // recessed speaker holes, screws, lens barrel
 const float MAT_PINK     = 4.0; // tactile hot-pink ribbed Push-To-Talk side button
 const float MAT_BUTTON   = 5.0; // right-edge acid-yellow rocker & circular select button
 const float MAT_CAM_RING = 6.0; // glossy black anodized camera housing ring
@@ -111,9 +111,28 @@ float sdTri2D(vec2 p, float r, float dir) {
 }
 
 // ---------------------------------------------------------------------------
+// Six rows of speaker holes, not seven: the model is drawn as designed (q),
+// but a slab one hole-row tall is taken out of the grille, between its
+// middle row and the one above, and everything below closes up. Across
+// that cut every horizontal slice is the same (the shell's sides, the
+// grille backing) and the holes repeat at exactly that pitch, so it closes
+// up seamlessly. The whole is then shifted to stay centred: the device is
+// 2 * HH - GRILLE_PITCH tall. Positions in p (world-facing object space)
+// map to the design's q.
+// ---------------------------------------------------------------------------
+const float GRILLE_PITCH = 0.0542;
+const float GRILLE_CUT = -0.6655 + 0.5 * GRILLE_PITCH;
+vec3 shorten(vec3 p) {
+  p.y += 0.5 * GRILLE_PITCH;
+  if (p.y < GRILLE_CUT) p.y -= GRILLE_PITCH;
+  return p;
+}
+
+// ---------------------------------------------------------------------------
 // Oddware Gizmo 1 Complete 3D Hardware SDF
 // ---------------------------------------------------------------------------
 vec2 map(vec3 p) {
+  p = shorten(p);
   // Fast coarse bounding box early-out
   float b = sdBox(p, vec3(1.06, 1.08, 0.24));
   if (b > 0.20) return vec2(b, MAT_SHELL);
@@ -128,7 +147,7 @@ vec2 map(vec3 p) {
   vec2 res = vec2(1e5, MAT_SHELL);
 
   // -------------------------------------------------------------------------
-  // 2. FRONT FACE (+Z): Glossy Screen Glass, Mic Pinhole & 7x26 Speaker Grille
+  // 2. FRONT FACE (+Z): Glossy Screen Glass & 7x26 Speaker Grille
   // -------------------------------------------------------------------------
   if (p.z > 0.04) {
     // Subtle recessed pocket around the flush screen glass
@@ -140,13 +159,7 @@ vec2 map(vec3 p) {
     float dGlass = max(dScr2D - 0.001, abs(p.z - (HD - 0.006)) - 0.0045);
     res = opU(res, vec2(dGlass, MAT_SCREEN));
 
-    // Tiny mic pinhole dot centered inside the upper-left bezel
-    float dMic = sdCylZ(p - vec3(-0.848, 0.745, HD), 0.024, 0.0125);
-    dBody = smax(dBody, -dMic, 0.0025);
-    float dMicBack = max(length(p.xy - vec2(-0.848, 0.745)) - 0.015, abs(p.z - (HD - 0.016)) - 0.008);
-    res = opU(res, vec2(dMicBack, MAT_DARK));
-
-    // Signature 7-row x 26-column speaker grille centered cleanly with ~0.156 bottom chin
+    // Signature 7-row x 26-column speaker grille (shown as 6 rows: shorten()) centered cleanly with ~0.156 bottom chin
     if (p.y < -0.45 && p.y > -0.90 && abs(p.x) < 0.83) {
       float pitchX = 0.0612;
       float pitchY = 0.0542;
@@ -373,6 +386,8 @@ float G_Smith(float ndv, float ndl, float rough) {
 // ---------------------------------------------------------------------------
 vec3 shade(vec3 p, vec3 nObj, vec3 vObj, float matId) {
   float ao = calcAO(p, nObj);
+  // where on the design this is (map() does the same for itself)
+  vec3 q = shorten(p);
 
   // Tactile bead-blasted polycarbonate micro-stipple
   float stipple = vnoise3(p * 175.0);
@@ -399,7 +414,7 @@ vec3 shade(vec3 p, vec3 nObj, vec3 vObj, float matId) {
 
     // Subtle real screen-glow bleed onto the chamfered inner bezel lip when Gizmo is awake!
     if (uBacklight > 0.01 && p.z > 0.12) {
-      float dScr = sdRoundBox2D(p.xy - SCR_C, SCR_H, SCR_R);
+      float dScr = sdRoundBox2D(q.xy - SCR_C, SCR_H, SCR_R);
       float nearBezel = smoothstep(0.055, 0.0, dScr) * smoothstep(-0.02, 0.005, dScr);
       emissive += vec3(0.28, 0.10, 0.22) * nearBezel * uBacklight * 0.35;
     }
@@ -418,10 +433,10 @@ vec3 shade(vec3 p, vec3 nObj, vec3 vObj, float matId) {
     // Sample live Gizmo 1 OS canvas texture inside a concentrically rounded active LCD area!
     if (uBacklight > 0.002) {
       vec2 activeH = SCR_H - vec2(0.022);
-      float dActive = sdRoundBox2D(p.xy - SCR_C, activeH, SCR_R - 0.020);
+      float dActive = sdRoundBox2D(q.xy - SCR_C, activeH, SCR_R - 0.020);
       float activeMask = smoothstep(0.004, -0.002, dActive);
       if (activeMask > 0.001) {
-        vec2 padUv = (p.xy - (SCR_C - activeH)) / (2.0 * activeH);
+        vec2 padUv = (q.xy - (SCR_C - activeH)) / (2.0 * activeH);
         padUv.y = 1.0 - padUv.y; // canvas top-down Y
         vec3 px = texture(uScreen, clamp(padUv, 0.0, 1.0)).rgb;
         vec3 pxLin = pow(px, vec3(2.2));
@@ -437,7 +452,7 @@ vec3 shade(vec3 p, vec3 nObj, vec3 vObj, float matId) {
   } else if (matId == MAT_LENS) {
     // Deep convex multi-coated sapphire-indigo optical camera lens element
     vec2 camC = vec2(-0.725, 0.813);
-    float lr = length(p.xy - camC);
+    float lr = length(q.xy - camC);
     float aperture = smoothstep(0.020, 0.014, lr);
     albedo = mix(vec3(0.010, 0.026, 0.068), vec3(0.002, 0.004, 0.010), aperture);
     metal = 0.18;

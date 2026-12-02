@@ -1,0 +1,136 @@
+:root {
+  color-scheme: only light;
+  --marble-base: #f2f0eb;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--marble-base);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.desk {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--marble-base);
+}
+
+#recorder-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+}
+
+#recorder-canvas.is-ready {
+  opacity: 1;
+}
+
+#recorder-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+#recorder-canvas.is-pointer {
+  cursor: pointer;
+}
+
+#recorder-canvas.is-wheel {
+  cursor: ns-resize;
+}
+
+/* Visually hidden keyboard-accessible channel controls */
+.sr-controls {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Minimal corner hardware sound switch — quiet & architectural */
+.desk-sound {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(40, 39, 36, 0.12);
+  border-radius: 8px;
+  background: rgba(246, 244, 240, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(42, 42, 39, 0.72);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 140ms ease;
+}
+
+.desk-sound:hover {
+  color: rgba(24, 24, 22, 0.95);
+  border-color: rgba(40, 39, 36, 0.24);
+  background: rgba(250, 249, 246, 0.85);
+}
+
+.desk-sound:active {
+  transform: scale(0.95);
+}
+
+.desk-sound:focus-visible {
+  outline: 2px solid #cf4d26;
+  outline-offset: 3px;
+}
+
+.desk-sound svg {
+  width: 17px;
+  height: 17px;
+}
+
+.desk-sound[aria-pressed="true"] .muted {
+  display: none;
+}
+
+.desk-sound[aria-pressed="false"] .waves {
+  display: none;
+}
+
+.desk-fallback {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-family: "Figtree Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 15px;
+  color: #3a3a36;
+}
+
+.desk-fallback[hidden] {
+  display: none;
+}
