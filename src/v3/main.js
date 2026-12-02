@@ -577,3 +577,24 @@ bgBtn?.addEventListener("click", () => applyBackground(bgIndex + 1));
 
 for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab));
 show("work");
+
+// Arriving, the about card sits in the middle of the screen. One scroll at
+// start isn't enough on phones: images and fonts land late, Safari's bars
+// change the screen's height and Safari can move the page while it loads. So
+// it's centred again as those settle, until the first touch, wheel or key.
+let arrived = false;
+const arrive = () => (arrived = true);
+for (const type of ["touchstart", "pointerdown", "wheel", "keydown"]) addEventListener(type, arrive, { capture: true, passive: true, once: true });
+function centreAbout() {
+  if (arrived || activeTab !== "work" || !sharedAbout.isConnected) return;
+  const box = sharedAbout.getBoundingClientRect();
+  const visible = visualViewport?.height ?? innerHeight;
+  const dy = box.top + box.height / 2 - visible / 2;
+  if (Math.abs(dy) > 1) scrollBy(0, dy);
+}
+requestAnimationFrame(() => requestAnimationFrame(centreAbout));
+addEventListener("load", centreAbout);
+document.fonts?.ready.then(centreAbout);
+visualViewport?.addEventListener("resize", centreAbout);
+for (const ms of [300, 800, 1600]) setTimeout(centreAbout, ms);
+setTimeout(arrive, 4000);

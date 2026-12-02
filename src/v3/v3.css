@@ -32,13 +32,27 @@ body {
   min-height: 100%;
   scrollbar-width: none;
 }
+/* index.html tells dark-mode extensions the page handles dark itself; it
+   still draws light, whatever the system is set to. The empty dark rule is
+   there for extensions that look for one before leaving a page alone. */
+:root {
+  color-scheme: only light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: only light;
+  }
+}
 /* the endless list (main.js) adjusts the scroll itself when it moves
    widgets, so the browser mustn't also try to hold things in place */
 html {
   overflow-anchor: none;
 }
 /* the PLAY pieces' stages spill past the column; on a phone that mustn't
-   scroll the page sideways */
+   scroll the page sideways. Body does the clipping. html needs a value too:
+   left visible, body's value is handed to the window, which can still be
+   panned and zoomed out on iOS. */
+html,
 body {
   overflow-x: clip;
 }
@@ -398,55 +412,20 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   }
 }
 
-/* no room beside the stack on narrow screens: compact top header bar +
-   lighter edge blur for smooth mobile scrolling */
+/* no room beside the stack on narrow screens: the note sits above it */
 @media (max-width: 860px) {
   .note {
-    top: calc(14px + env(safe-area-inset-top));
-    left: calc(50% - var(--col) / 2);
-    right: calc(50% - var(--col) / 2);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 9.5px;
-    line-height: 1.25;
-  }
-  .note span:nth-child(1),
-  .note span:nth-child(2) {
-    padding-left: 0;
-  }
-  .note span:nth-child(3) {
-    margin-top: 2px;
-  }
-  .note-dot {
-    margin: 0;
-    flex: none;
-  }
-  .edge--top {
-    height: calc(82px + env(safe-area-inset-top));
-  }
-  .edge--bottom {
-    height: calc(86px + env(safe-area-inset-bottom));
-  }
-  .edge i:nth-child(1),
-  .edge i:nth-child(2) {
-    display: none;
-  }
-  .edge i:nth-child(3) {
-    --b: 8px;
-    -webkit-mask-image: linear-gradient(var(--dir), transparent 20%, #000 72%);
-    mask-image: linear-gradient(var(--dir), transparent 20%, #000 72%);
-  }
-  .tabs {
-    bottom: calc(20px + env(safe-area-inset-bottom));
-  }
-  .tab {
-    height: 36px;
-    padding: 0 18px;
+    top: 24px;
+    right: auto;
+    left: calc(50% - var(--col) / 2 + 6px);
   }
   .stack {
-    gap: 28px;
-    padding: calc(88px + env(safe-area-inset-top)) 0 calc(96px + env(safe-area-inset-bottom));
+    padding-top: 112px;
+  }
+  /* on a phone the 3D pieces fill the width and spill past their slots,
+     so PLAY needs more air between them than the desktop column */
+  .stack--play {
+    gap: calc(var(--col) * 0.32);
   }
 }
 
@@ -789,7 +768,7 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   width: min(calc(var(--col) * var(--spill)), calc(100vw - 12px));
 }
 .widget--bare.widget--heat-dots .play-stage {
-  width: min(calc(var(--col) * var(--spill)), calc(100vw - 8px));
+  width: min(calc(var(--col) * var(--spill)), calc(100vw + 68px));
 }
 
 .widget--bare.widget--dock {
