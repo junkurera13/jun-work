@@ -27,6 +27,7 @@ import { agentCardsEntry } from "./agent-cards.js";
 import { winErrorEntry } from "./win-error.js";
 import { widgetDockEntry } from "./widget-dock.js";
 import { bubbleWrapEntry, warmBubbleWrap } from "./bubble-wrap.js";
+import { pluckBarEntry } from "./pluck-bar.js";
 
 // On WORK, right under the about card: the live Gizmo 1, with no card
 // behind it. The device, PTT bar and all, is exactly the widget's width.
@@ -357,7 +358,10 @@ function syncGap() {
 function buildEntries(name) {
   if (name === "play") {
     const playItems = PLAY.map((item) => ({ li: playWidget(item), mount: item.mount }));
-    const entries = [playItems[0], playItems[1], widgetDockEntry(), sharedAbout, bubbleWrapEntry(), playItems[2], winErrorEntry(), agentCardsEntry(), heatDotsEntry(), keysEntry(), ...playItems.slice(3), omuriceEntry()];
+    const [choc, card, anvil, sword] = playItems;
+    // Mixed up so 3D pieces and flat toys take turns. The about card stays
+    // fourth, where it sits when switching over from WORK.
+    const entries = [keysEntry(), anvil, heatDotsEntry(), sharedAbout, widgetDockEntry(), choc, winErrorEntry(), pluckBarEntry(), card, bubbleWrapEntry(), omuriceEntry(), sword, agentCardsEntry()];
     return entries.map((e) => (e.li ? e : { li: e }));
   }
   return [

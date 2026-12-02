@@ -826,10 +826,14 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
 .widget--bare.widget--win-error {
   height: 218px;
 }
+.widget--bare.widget--pluck {
+  height: 112px;
+}
 .widget--bare.widget--agent-cards {
   height: calc(min(346px, 100vw - 48px) + 23px);
 }
 .widget--bare.widget--dock .play-stage,
+.widget--bare.widget--pluck .play-stage,
 .widget--bare.widget--win-error .play-stage,
 .widget--bare.widget--agent-cards .play-stage {
   position: relative;
@@ -839,6 +843,11 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   height: 100%;
   aspect-ratio: auto;
   translate: -50% 0;
+}
+.widget--bare.widget--pluck .play-stage {
+  width: min(520px, calc(100vw - 32px));
+  display: grid;
+  place-items: center;
 }
 .widget--bare.widget--win-error .play-stage,
 .widget--bare.widget--agent-cards .play-stage {
@@ -3353,4 +3362,195 @@ a.panel-title-meta:focus-visible {
 @keyframes slp-shimmer {
   from { background-position: 100% 0; }
   to { background-position: -100% 0; }
+}
+
+/* ---- Pluck: a video player's timeline as a guitar string (pluck-bar.js),
+   in the dark control bar of the Pluck skin (src/pluck/video/pluck.css). */
+.pb-shell {
+  --pb-accent: #f5cf3b;
+  --pb-accent: oklch(0.87 0.17 92);
+  --pb-surface: rgb(22 22 24);
+  --pb-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --pb-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 18px 10px;
+  border-radius: 22px;
+  background: var(--pb-surface);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.06) inset,
+    0 14px 34px rgb(0 0 0 / 0.18);
+  color: #fff;
+  font-family: "Figtree Variable", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-out);
+}
+.play-stage.is-live > .pb-shell {
+  opacity: 1;
+}
+html[data-bg="dark"] .pb-shell {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1) inset;
+}
+.pb-track {
+  position: relative;
+  height: 44px;
+  margin: 0 4px;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+.pb-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+/* ahead of the playhead: plain steel; behind it: a wound string */
+.pb-rest {
+  stroke: rgb(255 255 255 / 0.64);
+  stroke-width: 1.6;
+}
+.pb-played {
+  stroke: var(--pb-accent);
+  stroke-width: 4.2;
+}
+.pb-winding {
+  stroke: rgb(0 0 0 / 0.42);
+  stroke-width: 4.2;
+  stroke-linecap: butt;
+  stroke-dasharray: 0.9 1.5;
+}
+/* a fret at every chapter, the nut and saddle at the ends */
+.pb-fret {
+  stroke: rgb(255 255 255 / 0.72);
+  stroke-width: 2;
+}
+.pb-fret--end {
+  stroke: #fff;
+  stroke-width: 3;
+}
+/* the playhead: a slide resting on the string */
+.pb-slide {
+  fill: #fff;
+  stroke: rgb(0 0 0 / 0.3);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pb-track[data-pointing] .pb-slide {
+  scale: 1.2;
+}
+.pb-track[data-dragging] .pb-slide {
+  scale: 1.35;
+}
+.pb-track:focus-visible .pb-slide {
+  stroke: var(--pb-accent);
+  stroke-width: 2;
+}
+/* hover preview: time, chapter and the note that span rings at */
+.pb-preview {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #2a2a2e;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 8px 20px rgb(0 0 0 / 0.3);
+  white-space: nowrap;
+  translate: -50% 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms linear;
+}
+.pb-track:is([data-pointing], [data-dragging]) .pb-preview {
+  opacity: 1;
+}
+.pb-prev-time,
+.pb-time {
+  font-family: var(--pb-mono);
+  font-size: 0.92em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+.pb-prev-chapter,
+.pb-chapter {
+  font-family: var(--pb-serif);
+  font-size: 1.3em;
+  font-style: italic;
+  font-weight: 400;
+}
+.pb-prev-note {
+  color: var(--pb-accent);
+  font-family: var(--pb-mono);
+  font-size: 0.92em;
+  font-weight: 600;
+}
+.pb-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+.pb-play {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 160ms linear,
+    scale 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pb-play svg {
+  width: 22px;
+  height: 22px;
+}
+@media (hover: hover) {
+  .pb-play:hover {
+    background: rgb(255 255 255 / 0.16);
+  }
+}
+.pb-play:active {
+  scale: 0.9;
+}
+.pb-play:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.pb-chapter {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pb-time {
+  color: rgb(255 255 255 / 0.68);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-slide,
+  .pb-play {
+    transition: none;
+  }
 }
