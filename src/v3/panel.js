@@ -76,12 +76,23 @@ function build() {
 // where the panel settles: centred, landscape (16:10), and as large as
 // fits comfortably
 const ASPECT = 10 / 16;
-function layout() {
-  let w = Math.min(1400, innerWidth - 20);
-  let h = w * ASPECT;
-  if (h > innerHeight * 0.94) {
-    h = innerHeight * 0.94;
-    w = h / ASPECT;
+function layout(compact = false) {
+  let w;
+  let h;
+  if (compact) {
+    w = Math.min(720, innerWidth - 28);
+    h = Math.min(innerHeight - 40, innerWidth <= 760 ? 620 : Math.round(w * 0.8));
+  } else {
+    w = Math.min(1400, innerWidth - 20);
+    if (innerWidth <= 760) {
+      h = Math.min(innerHeight - 36, Math.round(innerHeight * 0.86));
+    } else {
+      h = w * ASPECT;
+      if (h > innerHeight * 0.94) {
+        h = innerHeight * 0.94;
+        w = h / ASPECT;
+      }
+    }
   }
   Object.assign(panel.style, {
     left: `${(innerWidth - w) / 2}px`,
@@ -113,12 +124,13 @@ const sourceContents = (on) => {
 // content: the panel's HTML (empty if none); label: its name for screen
 // readers; onClose: called once it has closed and gone (to stop anything
 // live the opener started in it)
-export function openPanel(from, { content = "", label = "", plain = false, onClose } = {}) {
+export function openPanel(from, { content = "", label = "", plain = false, compact = false, onClose } = {}) {
   if (open) return;
   if (!panel) build();
   cleanup?.();
   cleanup = onClose ?? null;
   panel.classList.toggle("panel--plain", plain);
+  panel.classList.toggle("panel--compact", compact);
   panel.querySelector(".panel-body").innerHTML = content;
   if (label) panel.setAttribute("aria-label", label);
   else panel.removeAttribute("aria-label");
@@ -127,7 +139,7 @@ export function openPanel(from, { content = "", label = "", plain = false, onClo
   open = true;
   source = from;
   panel.hidden = backdrop.hidden = false;
-  layout();
+  layout(compact);
   if (plain) {
     unshaped(panel);
     panel.style.clipPath = "";

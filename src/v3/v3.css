@@ -1,11 +1,29 @@
 :root {
   --page: #f1f1f1;
+  --ink: #111;
+  --ink-muted: rgb(17 17 17 / 0.6);
+  --edge-wash: rgb(241 241 241 / 0.78);
+  --backdrop: rgb(232 232 232 / 0.72);
   --col: min(380px, calc(100vw - 32px));
   /* until the script gives each widget its squircle (main.js) */
   --radius: 60px;
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --soft-mono: "Roboto Mono Variable", ui-monospace, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+html[data-bg="grid"] {
+  --page: #efeae0;
+  --ink: #161512;
+  --ink-muted: rgb(22 21 18 / 0.58);
+  --edge-wash: rgb(239 234 224 / 0.8);
+  --backdrop: rgb(226 221 210 / 0.72);
+}
+html[data-bg="dark"] {
+  --page: #121315;
+  --ink: #ededf0;
+  --ink-muted: rgb(237 237 240 / 0.58);
+  --edge-wash: rgb(18 19 21 / 0.84);
+  --backdrop: rgb(8 9 11 / 0.76);
 }
 
 html,
@@ -40,13 +58,52 @@ body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     radial-gradient(90% 70% at 15% 10%, #fbfbfb, transparent 75%),
     radial-gradient(80% 70% at 90% 95%, #dedede, transparent 75%),
-    var(--page);
+    #f1f1f1;
+}
+.bg-layers {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.bg-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 480ms var(--ease-out);
+}
+/* Warm archival drafting paper with fine 24px/96px grid and registration marks */
+.bg-layer--grid {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.14 0 0 0 0 0.10 0 0 0 .10 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cpath d='M24.5 0V96M48.5 0V96M72.5 0V96M0 24.5H96M0 48.5H96M0 72.5H96' stroke='rgba(26,24,20,0.042)' fill='none'/%3E%3Cpath d='M0.5 0V96M0 0.5H96' stroke='rgba(26,24,20,0.085)' fill='none'/%3E%3Cpath d='M0.5 0V4M0.5 92V96M0 0.5H4M92 0.5H96' stroke='rgba(26,24,20,0.28)' fill='none'/%3E%3C/svg%3E") center top / 96px 96px,
+    radial-gradient(85% 65% at 18% 12%, #f9f5ed, transparent 74%),
+    radial-gradient(75% 65% at 88% 92%, #dfd8c9, transparent 74%),
+    #efeae0;
+}
+/* Matte bead-blasted obsidian studio sweep with soft overhead key light */
+.bg-layer--dark {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(76% 58% at 50% 18%, rgb(48 51 58 / 0.85) 0%, rgb(30 32 37 / 0.45) 48%, transparent 80%),
+    radial-gradient(55% 48% at 88% 92%, rgb(38 36 42 / 0.52) 0%, transparent 72%),
+    radial-gradient(60% 55% at 8% 90%, rgb(6 7 9 / 0.65) 0%, transparent 75%),
+    #121315;
+}
+html[data-bg="grid"] .bg-layer--grid,
+html[data-bg="dark"] .bg-layer--dark {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-layer {
+    transition-duration: 0.01ms;
+  }
 }
 
 /* Progressive blur along the top and bottom edges: stacked layers, each
@@ -91,7 +148,7 @@ body::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(var(--dir), transparent, rgb(241 241 241 / 0.78));
+  background: linear-gradient(var(--dir), transparent, var(--edge-wash));
 }
 
 .page {
@@ -112,8 +169,12 @@ body::before {
   line-height: 1.25;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #111;
+  color: var(--ink);
   white-space: nowrap;
+  transition: color 360ms var(--ease-out);
+}
+.note-text {
+  margin: 0;
 }
 .note span {
   display: block;
@@ -130,8 +191,42 @@ body::before {
   width: 24px;
   height: 24px;
   margin: 6px 0 0 58px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: #111;
+  box-shadow: inset 0 0 0 0 transparent;
+  cursor: pointer;
+  transition: transform 180ms var(--ease-out), background-color 320ms var(--ease-out), box-shadow 320ms var(--ease-out);
+}
+html[data-bg="grid"] .note-dot {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M12 5.5v13M5.5 12h13' stroke='%23161512' stroke-width='1.2'/%3E%3C/svg%3E") center / 24px 24px no-repeat,
+    #f6f2e9;
+  box-shadow: inset 0 0 0 1.5px #161512;
+}
+html[data-bg="dark"] .note-dot {
+  background: radial-gradient(circle at 36% 28%, #f6f6f8 0%, #cfd2d8 58%, #969ba4 100%);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.85),
+    0 3px 10px -2px rgb(0 0 0 / 0.65);
+}
+@media (hover: hover) and (pointer: fine) {
+  .note-dot:hover {
+    transform: scale(1.12);
+  }
+}
+.note-dot:active {
+  transform: scale(0.88);
+}
+.note-dot:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-dot {
+    transition-duration: 0.01ms;
+  }
 }
 
 .stack {
@@ -276,8 +371,16 @@ body::before {
   }
 }
 .tab:focus-visible {
-  outline: 2px solid #111;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+html[data-bg="dark"] .tab[aria-selected="false"] {
+  background: rgb(255 255 255 / 0.16);
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-bg="dark"] .tab[aria-selected="false"]:hover {
+    background: rgb(255 255 255 / 0.26);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .tab {
@@ -582,7 +685,7 @@ body::before {
 .widget--play {
   --page: transparent;
   --nudge: 0;
-  color: #111;
+  color: var(--ink);
 }
 .play-stage {
   position: absolute;
@@ -607,7 +710,7 @@ body::before {
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgb(17 17 17 / 0.65);
+  color: var(--ink-muted);
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -1239,7 +1342,7 @@ body::before {
   font-size: 10.5px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgb(17 17 17 / 0.55);
+  color: var(--ink-muted);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -1251,7 +1354,7 @@ body::before {
   pointer-events: auto;
 }
 .we-clear:hover {
-  color: #111;
+  color: var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {
   .we-error,
@@ -1868,7 +1971,7 @@ body::before {
   position: absolute;
   left: 50%;
   top: 50%;
-  height: calc(var(--col) * 1.15);
+  height: calc(var(--col) * 1.38);
   aspect-ratio: 453 / 1104;
   translate: -50% -50%;
 }
@@ -1928,7 +2031,7 @@ body::before {
   z-index: 10;
   /* a plain dim, not a blur: blurring the whole page every frame of the
      fade is what made it stutter */
-  background: rgb(232 232 232 / 0.72);
+  background: var(--backdrop);
 }
 /* the about card's glass: the same smooth grey, and (panel.js) the same
    squircle and bulge */
@@ -2043,6 +2146,12 @@ body::before {
     inset 0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
+.panel--compact {
+  --pad-y: clamp(28px, 8cqh, 52px);
+  --pad-x: clamp(32px, 11cqw, 80px);
+  --close: 38px;
+}
+
 /* the full about: the card's label, text and pills, given room. The text
    scrolls if the panel is too small for it (on phones). */
 .panel-about {
@@ -2050,7 +2159,7 @@ body::before {
   height: 100%;
   display: grid;
   grid-template-rows: minmax(var(--close), auto) minmax(0, 1fr) auto;
-  gap: clamp(16px, 3cqh, 32px);
+  gap: clamp(18px, 3.5cqh, 28px);
   padding: var(--pad-y) var(--pad-x);
   font-family: var(--soft-mono);
 }
@@ -2060,13 +2169,15 @@ body::before {
 }
 .panel-about-text {
   align-self: center;
-  max-width: 62ch;
+  max-width: 100%;
   max-height: 100%;
   overflow-y: auto;
   scrollbar-width: none;
-  font-size: clamp(12px, 1.55cqw, 19px);
-  line-height: 1.55;
-  text-wrap: pretty;
+  font-size: clamp(13.5px, 2.15cqw, 15.5px);
+  line-height: 1.58;
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
 }
 .panel-about-text::-webkit-scrollbar {
   display: none;
@@ -2168,150 +2279,700 @@ a.panel-title-meta:focus-visible {
   color: #fff;
 }
 
-/* ---- Slate's panel: its pieces (main.js: SLATE_PANEL) ----
-   A loose canvas, like the Gizmo's: the pieces scattered by hand, each a
-   little askew and overlapping its neighbours a touch, like prints and
-   parts dropped on a table. Laid out in px at the canvas's design size
-   (main.js: CANVAS), and zoomed as a whole to fit the room under the
-   title, so it holds its arrangement at any size. */
-.slp {
-  display: grid;
-  place-items: center;
-  min-height: 0;
+/* ---- Redesigned WORK panels (work-panels.js) ---- */
+.wp-project {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(14px, 2.2cqh, 24px);
+  padding: clamp(22px, 4.4cqh, 46px) clamp(24px, 4.8cqw, 64px);
 }
-.slp-canvas {
-  position: relative;
-  width: 1100px;
-  height: 640px;
+.wp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: calc(var(--close) + 16px);
 }
-.slp-canvas > * {
-  position: absolute;
+.wp-head .panel-title {
+  padding-right: 0;
+  align-self: flex-start;
+}
+.wp-sub {
   margin: 0;
+  max-width: 66ch;
+  font-family: "Figtree Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(12.5px, 1.25cqw, 16px);
+  font-weight: 450;
+  line-height: 1.38;
+  letter-spacing: -0.01em;
+  color: rgb(255 255 255 / 0.86);
+  text-wrap: pretty;
 }
-.slp-item {
-  display: block;
-  height: auto;
-  object-fit: cover;
-  border-radius: 12px;
+.wp-grid {
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  gap: clamp(10px, 1.3cqw, 16px);
+}
+.wp-card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: clamp(10px, 1.2cqw, 16px);
   background: #141414;
   box-shadow:
-    0 22px 44px -22px rgb(20 22 28 / 0.55),
-    0 4px 10px rgb(20 22 28 / 0.12);
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 20px 42px -24px rgb(15 18 24 / 0.52),
+    0 4px 10px rgb(15 18 24 / 0.12);
 }
-.slp-landing {
-  left: 0;
-  top: 8px;
-  width: 458px;
-  aspect-ratio: 16 / 10;
-  rotate: -2deg;
+.wp-card > img,
+.wp-card > video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.slp-onboarding {
-  left: 32px;
-  top: 314px;
-  width: 374px;
-  aspect-ratio: 16 / 10;
-  rotate: 2.5deg;
-  z-index: 1;
-}
-/* the real screenshot: the floating composer over Pinterest, cropped
-   round the bar */
-.slp-composer {
-  left: 362px;
-  top: 398px;
-  width: 470px;
-  aspect-ratio: 1600 / 727;
-  rotate: -1.5deg;
-  z-index: 2;
-}
-/* the working widget: its floor (464px) zoomed to a 260px patch */
-.slp-working {
-  left: 504px;
-  top: 34px;
-  width: 260px;
-  height: 260px;
-  rotate: 3deg;
-  z-index: 1;
-}
-.slp-working .slp-floor {
-  zoom: 0.5603; /* 260 / 464 */
-}
-.slp-icon {
-  left: 826px;
-  top: 22px;
-  width: 92px;
-  height: auto;
-  rotate: -5deg;
-  filter: drop-shadow(0 14px 18px rgb(20 22 28 / 0.3));
+.wp-tag {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 3;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgb(16 16 18 / 0.62);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  font-family: var(--mono);
+  font-size: clamp(8.5px, 0.78cqw, 10px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.88);
   pointer-events: none;
+  white-space: nowrap;
 }
-.slp-mark {
-  width: 40px;
-  aspect-ratio: 56 / 52;
-  -webkit-mask: url("/slate/slate-mark.svg") center / contain no-repeat;
-  mask: url("/slate/slate-mark.svg") center / contain no-repeat;
+.wp-tag--interactive {
+  background: rgb(16 16 18 / 0.72);
+  color: #fff;
 }
-.slp-mark--dark {
-  left: 958px;
-  top: 52px;
-  rotate: 6deg;
-  background: #1c1c1c;
+.wp-tag--dark {
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  color: #141416;
 }
-.slp-mark--light {
-  left: 1036px;
-  top: 34px;
-  rotate: -4deg;
-  background: #fff;
+.wp-tag--tr {
+  left: auto;
+  bottom: auto;
+  top: 10px;
+  right: 10px;
 }
-.slp-wordmark {
-  width: 176px;
-  aspect-ratio: 588.4 / 100;
-  background: #1c1c1c;
-  -webkit-mask: url("/slate/slate-wordmark.svg") center / contain no-repeat;
-  mask: url("/slate/slate-wordmark.svg") center / contain no-repeat;
+
+/* ---- Slate panel ---- */
+.wp-slate {
+  grid-template-columns: 7.2fr 4.8fr;
 }
-.slp-canvas > .slp-wordmark {
-  left: 868px;
-  top: 158px;
-  rotate: 2deg;
+.wp-slate-main,
+.wp-slate-side {
+  min-height: 0;
+  display: grid;
+  gap: clamp(10px, 1.3cqw, 16px);
 }
-/* the metallic one, as on the Slate card: on the card's own dark slate
-   grey, so it reads */
-.slp-metal {
-  left: 840px;
-  top: 222px;
+.wp-slate-main {
+  grid-template-rows: 1.35fr 1fr;
+}
+.wp-slate-app > video,
+.wp-slate-inst > video {
+  object-fit: contain;
+  background: #141414;
+}
+.wp-slate-bar > video {
+  object-fit: contain;
+  background: #000;
+}
+.wp-slate-pair {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(10px, 1.3cqw, 16px);
+}
+.wp-slate-side {
+  grid-template-rows: 1.35fr 1fr;
+}
+.wp-slate-live {
   display: grid;
   place-items: center;
-  padding: 22px 30px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #45494e, #36393d);
+  background: #141414;
+  cursor: pointer;
+  container-type: size;
+  transition: box-shadow 180ms ease;
+}
+.wp-slate-live:hover {
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.12),
-    0 22px 44px -22px rgb(20 22 28 / 0.55);
-  rotate: -3deg;
-  z-index: 1;
+    0 0 0 1px rgb(255 255 255 / 0.24),
+    0 22px 46px -22px rgb(15 18 24 / 0.56);
 }
-.slp-wordmark--metal {
-  background: linear-gradient(180deg, #c4c7cb, #8f9398);
+.wp-slate-live:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
-.slp-voice {
-  left: 834px;
-  top: 370px;
-  width: 266px;
-  height: 150px;
-  z-index: 3;
+.wp-slate-floor {
+  width: 464px;
+  height: 464px;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  zoom: clamp(0.42, calc(min(92cqw, 92cqh) / 464px), 0.72);
 }
-.slp-voice .vp {
+.wp-slate-voice {
+  display: grid;
+  place-items: center;
+  padding: 16px 16px 34px;
+  box-sizing: border-box;
+  background: radial-gradient(90% 80% at 50% 0%, #24252a 0%, #141416 100%);
+  container-type: inline-size;
+}
+.wp-voice-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  zoom: clamp(0.72, calc(86cqw / 270px), 1);
+}
+
+/* ---- Gizmo 1 panel ---- */
+.wp-gizmo {
+  grid-template-columns: 38% minmax(0, 1fr);
+  gap: clamp(14px, 1.8cqw, 24px);
+}
+.wp-gizmo-stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.wp-gizmo-device {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.wp-gizmo-device .gizmo-canvas {
   position: absolute;
+  left: -10%;
+  top: -6%;
+  display: block;
+  width: 120%;
+  height: 108%;
 }
-.slp-voice .vp:first-child {
-  left: 14px;
-  top: 0;
-  rotate: 2.5deg;
+.wp-gizmo-controls {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
-.slp-voice .vp:last-child {
+.wp-gizmo-hint,
+.wp-gizmo-replay {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  font-family: var(--mono);
+  font-size: clamp(8.5px, 0.78cqw, 10px);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.9);
+  white-space: nowrap;
+}
+.wp-gizmo-hint {
+  pointer-events: none;
+}
+.wp-gizmo-replay {
+  background: rgb(255 255 255 / 0.26);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 130ms var(--ease-out);
+}
+.wp-gizmo-replay:hover {
+  background: rgb(255 255 255 / 0.36);
+}
+.wp-gizmo-replay:active {
+  transform: scale(0.95);
+}
+.wp-gizmo-right {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1.18fr 1fr;
+  gap: clamp(10px, 1.3cqw, 16px);
+}
+.wp-gizmo-top {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: clamp(10px, 1.3cqw, 16px);
+}
+.wp-gizmo-bot {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: clamp(10px, 1.3cqw, 16px);
+}
+.wp-gizmo-web {
+  background: #f5df66;
+}
+.wp-gizmo-web > img {
+  object-fit: cover;
+  object-position: center;
+}
+.wp-gizmo-char {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #90c3fd 0%, #d6c3f9 42%, #fed8c9 68%, #b4e677 68.5%, #86d37f 100%);
+}
+.wp-char-sprite {
+  width: 68%;
+  max-height: 84%;
+  aspect-ratio: 1;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  filter: drop-shadow(0 10px 14px rgb(20 22 28 / 0.24));
+}
+
+/* ---- Oddbox Kids panel ---- */
+.wp-oddbox {
+  grid-template-columns: 7.4fr 4.6fr;
+}
+.wp-oddbox-main {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 2.15fr 0.85fr;
+  gap: clamp(10px, 1.2cqw, 14px);
+}
+.wp-story {
+  background: #000;
+  font-family: "Figtree Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  container-type: inline-size;
+}
+.wp-story-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: wp-story-drift 14s ease-in-out infinite alternate;
+}
+@keyframes wp-story-drift {
+  from { transform: scale(1); }
+  to { transform: scale(1.06) translate(-1%, -0.6%); }
+}
+.wp-story-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.78) 0%, rgb(0 0 0 / 0.34) 32%, transparent 58%);
+  pointer-events: none;
+}
+.wp-story .wp-tag {
+  top: 12px;
+  bottom: auto;
+}
+.wp-story-hud {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.6cqw, 14px);
+}
+.wp-story-sub {
+  margin: 0;
+  max-width: 92%;
+  text-align: center;
+  font-size: clamp(11.5px, 2.05cqw, 16px);
+  font-weight: 450;
+  line-height: 1.45;
+  color: #fff;
+}
+.wp-story-sub span {
+  padding: 0.16em 0.5em;
+  border-radius: 5px;
+  background: rgb(8 8 8 / 0.78);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.wp-story-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(8px, 1.4cqw, 12px);
+}
+.wp-story-pill {
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0b0c;
+  font-family: inherit;
+  font-size: clamp(11px, 1.85cqw, 14px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  padding: clamp(7px, 1.1cqw, 10px) clamp(14px, 2.2cqw, 22px);
+  cursor: pointer;
+  box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.45);
+  transition: transform 220ms cubic-bezier(0.34, 1.8, 0.5, 1), background-color 140ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wp-story-pill:hover {
+    transform: scale(1.05);
+  }
+}
+.wp-story-pill:active {
+  transform: scale(0.95);
+}
+.wp-story-pill:focus-visible {
+  outline: 2px solid #fdf802;
+  outline-offset: 2px;
+}
+
+.wp-episodes {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 0.9cqw, 12px);
+}
+.wp-ep {
+  position: relative;
+  min-height: 0;
+  border-radius: clamp(8px, 0.9cqw, 12px);
+  overflow: hidden;
+  background: #141414;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12), 0 12px 24px -14px rgb(15 18 24 / 0.45);
+}
+.wp-ep img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wp-ep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.72) 0%, transparent 56%);
+  pointer-events: none;
+}
+.wp-ep-cap {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: "Figtree Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(9.5px, 0.9cqw, 11.5px);
+  color: #fff;
+}
+.wp-ep-cap b {
+  font-weight: 560;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wp-ep-cap i {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 0.85em;
+  color: rgb(255 255 255 / 0.7);
+  flex: none;
+}
+
+.wp-oddbox-side {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr 1.25fr;
+  gap: clamp(10px, 1.2cqw, 14px);
+}
+.wp-oddbox-tour {
+  background: #1f9cf0;
+}
+.wp-oddbox-tour > video {
+  object-fit: contain;
+  background: #1f9cf0;
+}
+.wp-oddbox-bot {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: clamp(10px, 1.2cqw, 14px);
+}
+.wp-oddbox-profile {
+  background: #fff;
+}
+.wp-oddbox-profile > img {
+  width: 100%;
+  height: 100%;
+  padding: 4px 2px;
+  box-sizing: border-box;
+  object-fit: contain;
+  background: #fff;
+}
+.wp-oddbox-loader-card {
+  display: grid;
+  place-items: center;
+  padding-top: 14px;
+  box-sizing: border-box;
+  background: #fdf802;
+}
+.wp-oddbox-loader-card .obp-hop {
+  width: 58px;
+  height: 58px;
+}
+
+/* ---- Cast panel (faithful to Cast/DESIGN.md) ---- */
+.wp-cast {
+  grid-template-columns: 7.4fr 4.6fr;
+}
+.wp-cast-main {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1.68fr 1fr;
+  gap: clamp(10px, 1.2cqw, 14px);
+}
+.wp-cast-app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #070707;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 24px 48px -24px rgb(0 0 0 / 0.65);
+}
+.wp-cast-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  background: #0a0a0b;
+}
+.wp-cast-mark {
+  width: 24px;
+  height: auto;
+  color: #81c8cd;
+  transition: color 220ms ease;
+}
+.wp-cast-app[data-surface="products"] .wp-cast-mark { color: #ffffff; }
+.wp-cast-app[data-surface="models"] .wp-cast-mark { color: #81c8cd; }
+.wp-cast-app[data-surface="discover"] .wp-cast-mark { color: #bfff00; }
+
+/* Cast's signature dimensional recessed groove + glossy pebble thumb */
+.wp-cast-groove {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #141416 0%, #1c1c1f 100%);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 0.85),
+    inset 0 -1px 1px rgb(255 255 255 / 0.05),
+    0 1px 0 rgb(255 255 255 / 0.06);
+}
+.wp-cast-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
   left: 4px;
-  top: 78px;
-  rotate: -2deg;
+  width: calc((100% - 8px) / 3);
+  border-radius: 999px;
+  transition: transform 340ms cubic-bezier(0.5, 1.2, 0.5, 1), background 200ms ease, box-shadow 200ms ease;
+  pointer-events: none;
+}
+.wp-cast-app[data-surface="products"] .wp-cast-thumb {
+  transform: translateX(0%);
+  background: linear-gradient(180deg, #ffffff 0%, #e9e9ec 100%);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -2px 5px rgb(0 0 0 / 0.12);
+}
+.wp-cast-app[data-surface="models"] .wp-cast-thumb {
+  transform: translateX(100%);
+  background: linear-gradient(180deg, #8ed1d6 0%, #6fbcc1 100%);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -2px 5px rgb(0 0 0 / 0.18);
+}
+.wp-cast-app[data-surface="discover"] .wp-cast-thumb {
+  transform: translateX(200%);
+  background: linear-gradient(180deg, #ccff3d 0%, #bfff00 55%, #a8e000 100%);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 5px rgb(0 0 0 / 0.2);
+}
+.wp-cast-tab {
+  position: relative;
+  z-index: 1;
+  padding: 5px 14px;
+  border: 0;
+  background: none;
+  font-family: var(--mono);
+  font-size: clamp(9px, 0.82cqw, 10.5px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: rgb(255 255 255 / 0.48);
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+.wp-cast-tab:hover {
+  color: rgb(255 255 255 / 0.8);
+}
+.wp-cast-tab[aria-selected="true"] {
+  color: #04130b;
+}
+.wp-cast-app[data-surface="products"] .wp-cast-tab[aria-selected="true"] {
+  color: #16161a;
+}
+.wp-cast-tab:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.wp-cast-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.18);
+  border-top-color: #81c8cd;
+}
+.wp-cast-views {
+  position: relative;
+  min-height: 0;
+  background: #070707;
+  overflow: hidden;
+}
+.wp-cast-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+.wp-cast-view.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+.wp-cast-view img,
+.wp-cast-view video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Crop the baked-in top chrome out of each Cast screen so only our live header bar shows */
+.wp-cast-view[data-view="models"] video {
+  height: 112%;
+  transform: translateY(-9%);
+  object-position: center top;
+}
+.wp-cast-view[data-view="products"] img {
+  height: 115%;
+  transform: translateY(-10.5%);
+  object-position: center top;
+}
+.wp-cast-view[data-view="discover"] img {
+  height: 116%;
+  transform: translateY(-11.5%);
+  object-position: center top;
+}
+.wp-cast-pair {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: clamp(10px, 1.2cqw, 14px);
+}
+.wp-cast-landing {
+  background: #81c8cd;
+}
+.wp-cast-landing > img {
+  object-fit: contain;
+  background: #81c8cd;
+}
+.wp-cast-output {
+  background: #0d0d0f;
+}
+.wp-cast-output img {
+  object-fit: cover;
+  object-position: center 22%;
+}
+.wp-cast-modal {
+  background: #141416;
+}
+.wp-cast-modal img {
+  object-fit: contain;
+  background: #141416;
+}
+
+@media (max-width: 780px) {
+  .wp-grid {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding-bottom: 12px;
+  }
+  .wp-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .wp-slate-main,
+  .wp-slate-side,
+  .wp-slate-pair,
+  .wp-oddbox-main,
+  .wp-oddbox-side,
+  .wp-cast-main,
+  .wp-cast-pair,
+  .wp-gizmo-right,
+  .wp-gizmo-top,
+  .wp-gizmo-bot {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
+  .wp-gizmo-stage {
+    flex: none;
+    height: 270px;
+  }
+  .wp-card {
+    flex: none;
+    aspect-ratio: 16 / 10;
+  }
+  .wp-cast-modal,
+  .wp-oddbox-profile {
+    aspect-ratio: 4 / 5;
+  }
+  .wp-oddbox-bot {
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr;
+    flex: none;
+  }
+  .wp-oddbox-loader-card {
+    aspect-ratio: auto;
+  }
+  .wp-episodes {
+    flex: none;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .wp-ep {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-story-img {
+    animation: none;
+  }
+  .wp-cast-thumb {
+    transition-duration: 0.01ms;
+  }
 }
 
 /* ---- Slate's voice pills (voice-pill.js), at the app's sizes ----
@@ -2406,232 +3067,6 @@ a.panel-title-meta:focus-visible {
   }
 }
 
-/* ---- the Gizmo's panel (main.js: GIZMO_PANEL) ----
-   In the room under the title: the live device on the left, and beside
-   it the pictures, scattered loosely, each a little askew and overlapping
-   its neighbours a touch, like prints dropped on a table. They're placed
-   and sized as shares of their own area (each sized by its height, so its
-   shape holds), which is about 1.3 times as wide as tall. */
-.gzp {
-  display: grid;
-  grid-template-columns: 32% minmax(0, 1fr);
-  gap: clamp(16px, 3cqw, 48px);
-  min-height: 0;
-}
-.gzp-device {
-  position: relative;
-  min-height: 0;
-}
-/* the device's canvas fills its column. It needs a size of its own: the
-   Gizmo sets the canvas's pixel size from its displayed size every frame,
-   so an unsized canvas grows by its pixel ratio each frame without end. */
-.gzp-device .gizmo-canvas {
-  position: absolute;
-  left: -13%;
-  top: -7%;
-  display: block;
-  width: 126%;
-  height: 106%;
-}
-.gzp-collage {
-  position: relative;
-  min-height: 0;
-  container-type: size;
-}
-.gzp-item {
-  position: absolute;
-  width: auto;
-  object-fit: cover;
-  border-radius: clamp(8px, 2.2cqh, 16px);
-  box-shadow:
-    0 22px 44px -22px rgb(20 22 28 / 0.55),
-    0 4px 10px rgb(20 22 28 / 0.12);
-  pointer-events: none;
-}
-.gzp-web {
-  left: 0;
-  top: 2%;
-  height: 38%;
-  aspect-ratio: 1440 / 900;
-  rotate: -2.5deg;
-}
-.gzp-backseat {
-  left: 50%;
-  top: 0;
-  height: 50%;
-  aspect-ratio: 819 / 1024;
-  rotate: 3deg;
-  z-index: 1;
-}
-/* the boot flipbook, on its own black, like the device's screen */
-.gzp-boot {
-  left: 4%;
-  top: 46%;
-  height: 30%;
-  aspect-ratio: 480 / 360;
-  background-color: #000;
-  background-repeat: no-repeat;
-  rotate: 2deg;
-  z-index: 1;
-  pointer-events: auto;
-  cursor: pointer;
-}
-.gzp-hand {
-  left: 36%;
-  top: 46%;
-  height: 50%;
-  aspect-ratio: 751 / 953;
-  rotate: -3.5deg;
-  z-index: 2;
-}
-.gzp-world {
-  left: 71%;
-  top: 52%;
-  height: 44%;
-  aspect-ratio: 749 / 1024;
-  rotate: 2deg;
-  z-index: 1;
-}
-/* Gizmo himself: no print, just him, standing at the front, bottom left */
-.gzp-character {
-  position: absolute;
-  left: 1%;
-  top: 64%;
-  height: 36%;
-  aspect-ratio: 1;
-  background-repeat: no-repeat;
-  z-index: 4;
-  cursor: pointer;
-  filter: drop-shadow(0 10px 14px rgb(20 22 28 / 0.3));
-}
-
-.csp {
-  display: grid;
-  place-items: center;
-  min-height: 0;
-}
-.csp-canvas {
-  position: relative;
-  width: 1100px;
-  height: 640px;
-}
-.csp-canvas > * {
-  position: absolute;
-  margin: 0;
-}
-.csp-item {
-  display: block;
-  height: auto;
-  object-fit: cover;
-  border-radius: 12px;
-  background: #08090a;
-  box-shadow:
-    0 22px 44px -22px rgb(20 22 28 / 0.55),
-    0 4px 10px rgb(20 22 28 / 0.12);
-}
-.csp-landing {
-  left: 0;
-  top: 8px;
-  width: 462px;
-  aspect-ratio: 1920 / 998;
-  background: #81c8cd;
-  rotate: -2deg;
-  z-index: 2;
-}
-.csp-models {
-  left: 24px;
-  top: 268px;
-  width: 404px;
-  aspect-ratio: 896 / 540;
-  rotate: 2deg;
-  z-index: 1;
-}
-.csp-discover {
-  left: 438px;
-  top: 42px;
-  width: 416px;
-  aspect-ratio: 3420 / 2058;
-  rotate: 2.5deg;
-  z-index: 1;
-}
-.csp-studio {
-  left: 372px;
-  top: 334px;
-  width: 436px;
-  aspect-ratio: 888 / 540;
-  rotate: -1.5deg;
-  z-index: 2;
-}
-.csp-modal {
-  left: 838px;
-  top: 4px;
-  width: 258px;
-  aspect-ratio: 1340 / 1644;
-  rotate: -3deg;
-  z-index: 3;
-}
-.csp-brand {
-  left: 850px;
-  top: 342px;
-  width: 148px;
-  height: 148px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: #08090a;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 22px 44px -22px rgb(20 22 28 / 0.55);
-  rotate: 3.5deg;
-  z-index: 3;
-}
-.csp-brand-svg {
-  width: 68px;
-  height: auto;
-  color: #81c8cd;
-  transition: color 200ms ease, transform 240ms cubic-bezier(0.34, 1.8, 0.5, 1);
-}
-.csp-brand:hover .csp-brand-svg {
-  animation: csp-logo-cycle 1.5s linear infinite;
-  transform: scale(1.06);
-}
-@keyframes csp-logo-cycle {
-  0%, 100% { color: #81c8cd; }
-  33% { color: #ffffff; }
-  66% { color: #bfff00; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .csp-brand:hover .csp-brand-svg {
-    animation: none;
-  }
-}
-.csp-mark {
-  height: auto;
-  filter: drop-shadow(0 10px 14px rgb(20 22 28 / 0.22));
-}
-.csp-mark--dark {
-  left: 1030px;
-  top: 358px;
-  width: 48px;
-  color: #0b0c0d;
-  rotate: -7deg;
-}
-.csp-mark--lime {
-  left: 1026px;
-  top: 432px;
-  width: 52px;
-  color: #bfff00;
-  rotate: 6deg;
-}
-.csp-pill {
-  left: 832px;
-  top: 524px;
-  width: 264px;
-  aspect-ratio: 788 / 214;
-  rotate: -2deg;
-  z-index: 3;
-}
-
 .icp {
   position: relative;
   width: 100%;
@@ -2660,121 +3095,6 @@ a.panel-title-meta:focus-visible {
   background: #ffc61a;
 }
 
-/* ---- Oddbox Kids' panel (main.js: ODDBOX_PANEL) ----
-   A loose canvas like Slate's and Cast's (laid out at the canvas's design
-   size, zoomed to fit): the website tour and the app's hero up top, its
-   episodes dropped in a loose pile below, the avatar menu, and the brand
-   (the stacked logo, the show's logo on its sky blue, the hopping Gizmo
-   on its yellow, the palette) round the right. The brand pieces are the
-   home page's (layout.css), restyled here the same. */
-.obp {
-  display: grid;
-  place-items: center;
-  min-height: 0;
-}
-.obp-canvas {
-  position: relative;
-  width: 1066px;
-  height: 640px;
-}
-.obp-canvas > * {
-  position: absolute;
-  margin: 0;
-}
-.obp-item {
-  display: block;
-  height: auto;
-  overflow: hidden;
-  object-fit: cover;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow:
-    0 22px 44px -22px rgb(20 22 28 / 0.55),
-    0 4px 10px rgb(20 22 28 / 0.12);
-}
-.obp-web {
-  left: 0;
-  top: 8px;
-  width: 440px;
-  aspect-ratio: 840 / 486;
-  rotate: -2deg;
-  z-index: 1;
-}
-/* the app's home: its hero art, with the show's title over the sky */
-.obp-hero {
-  left: 470px;
-  top: 24px;
-  width: 380px;
-  aspect-ratio: 1000 / 558;
-  rotate: 2.5deg;
-  background: #1f9cf0;
-}
-.obp-hero img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.obp-hero .obp-show {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  translate: -50% 0;
-  margin: 0;
-}
-/* the show's logo: "The adventures of" over GIZMO, pink in a white
-   outline, in its Luckiest Guy */
-.obp-show,
-.obp-showcard {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-family: "Luckiest Guy", cursive, sans-serif;
-  line-height: 0.9;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.obp-show-eyebrow {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: #fff;
-}
-.obp-show-main {
-  margin-top: 3px;
-  font-size: 36px;
-  color: #f9027b;
-  -webkit-text-stroke: 0.12em #fff;
-  paint-order: stroke fill;
-}
-.obp-showcard {
-  left: 56px;
-  top: 300px;
-  width: 220px;
-  height: 128px;
-  justify-content: center;
-  background: #1f9cf0;
-  rotate: 2.5deg;
-}
-.obp-showcard .obp-show-eyebrow {
-  font-size: 12px;
-}
-.obp-showcard .obp-show-main {
-  font-size: 46px;
-}
-/* the hopping Gizmo, on its yellow */
-.obp-loader {
-  left: 236px;
-  top: 404px;
-  width: 138px;
-  height: 138px;
-  display: grid;
-  place-items: center;
-  padding-top: 26px;
-  box-sizing: border-box;
-  background: #fdf802;
-  rotate: -4deg;
-  z-index: 1;
-}
 .obp-hop {
   width: 62px;
   height: 62px;
@@ -2784,11 +3104,10 @@ a.panel-title-meta:focus-visible {
 @keyframes obp-jump {
   0%   { transform: translateY(0) scale(1.12, 0.88); }
   15%  { transform: translateY(0) scale(0.94, 1.06); }
-  50%  { transform: translateY(-36px) scale(1, 1); }
+  50%  { transform: translateY(-16px) scale(1, 1); }
   85%  { transform: translateY(0) scale(0.96, 1.04); }
   100% { transform: translateY(0) scale(1.12, 0.88); }
 }
-/* his pupils look round: top right, bottom right, bottom left, top left */
 .obp-pupils {
   animation: obp-look 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
@@ -2804,67 +3123,6 @@ a.panel-title-meta:focus-visible {
   .obp-pupils {
     animation: none;
   }
-}
-/* the episodes, a loose pile */
-.obp-ep {
-  width: 200px;
-  aspect-ratio: 420 / 236;
-}
-.obp-ep--1 { left: 404px; top: 300px; rotate: -4deg; }
-.obp-ep--2 { left: 590px; top: 290px; rotate: 3deg; z-index: 1; }
-.obp-ep--3 { left: 430px; top: 430px; rotate: 2deg; z-index: 2; }
-.obp-ep--4 { left: 614px; top: 446px; rotate: -2.5deg; z-index: 3; }
-/* the add-a-child menu, cropped to the modal (its own corners, about
-   the screenshots' at this size) */
-.obp-avatar {
-  left: 862px;
-  top: 0;
-  width: 186px;
-  aspect-ratio: 614 / 996;
-  border-radius: 13px;
-  rotate: -3deg;
-  z-index: 2;
-}
-/* the stacked ODD / BOX logo on white (Michroma, thickened with a stroke
-   of its own colour) */
-.obp-logo {
-  left: 846px;
-  top: 340px;
-  width: 168px;
-  height: 140px;
-  display: grid;
-  place-items: center;
-  rotate: 3deg;
-  z-index: 2;
-}
-.obp-logo-stacked {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding-left: 0.14em;
-  font-family: "Michroma", ui-sans-serif, system-ui, sans-serif;
-  font-size: 28px;
-  letter-spacing: 0.14em;
-  line-height: 1;
-  color: #000;
-  -webkit-text-stroke: 0.16em currentColor;
-  paint-order: stroke fill;
-}
-/* the palette, four dots in a loose row */
-.obp-swatches {
-  left: 860px;
-  top: 516px;
-  display: flex;
-  rotate: -3deg;
-}
-.obp-swatches span {
-  width: 44px;
-  height: 44px;
-  margin-right: -8px;
-  border-radius: 50%;
-  border: 3px solid #fff;
-  box-shadow: 0 10px 18px -10px rgb(20 22 28 / 0.5);
 }
 
 /* ---- Slate's widget at work (main.js: SLATE_PANEL, slate-waves.js) ----

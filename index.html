@@ -15,13 +15,19 @@
     <script type="module" src="/src/v3/main.js"></script>
   </head>
   <body>
+    <div class="bg-layers" aria-hidden="true">
+      <div class="bg-layer bg-layer--grid"></div>
+      <div class="bg-layer bg-layer--dark"></div>
+    </div>
     <main class="page">
-      <p class="note" aria-label="Jun Park, generalist product designer, Seoul">
-        <span>Generalist</span>
-        <span>product designer</span>
-        <span>jun.pa rk / se.oul</span>
-        <span class="note-dot" aria-hidden="true"></span>
-      </p>
+      <div class="note">
+        <p class="note-text" aria-label="Jun Park, generalist product designer, Seoul">
+          <span>Generalist</span>
+          <span>product designer</span>
+          <span>jun.pa rk / se.oul</span>
+        </p>
+        <button class="note-dot" type="button" aria-label="Switch background"></button>
+      </div>
       <ul class="stack" aria-label="Widgets"></ul>
       <nav class="tabs" role="tablist" aria-label="Sections">
         <button class="tab" type="button" role="tab" data-tab="work" aria-selected="true">WORK</button>
