@@ -85,9 +85,11 @@ async function build() {
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 5;
   scene.add(sun);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8e060, 0.5));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xd8e060, 0.5);
+  scene.add(hemi);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.ShadowMaterial({ opacity: 0.2, color: 0x2a2400 }));
+  const groundMat = new THREE.ShadowMaterial({ opacity: 0.2, color: 0x2a2400 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -105,14 +107,14 @@ async function build() {
     c.width = c.height = 128;
     const ctx = c.getContext("2d");
     const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, "rgba(40, 36, 0, 1)");
-    g.addColorStop(0.55, "rgba(40, 36, 0, 0.45)");
-    g.addColorStop(1, "rgba(40, 36, 0, 0)");
+    g.addColorStop(0, "rgba(255, 255, 255, 1)");
+    g.addColorStop(0.55, "rgba(255, 255, 255, 0.45)");
+    g.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(radius * 2, radius * 2),
-      new THREE.MeshBasicMaterial({ map: tex(c), transparent: true, opacity, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: tex(c), color: 0x282400, transparent: true, opacity, depthWrite: false })
     );
     m.rotation.x = -Math.PI / 2;
     return m;
@@ -149,7 +151,7 @@ async function build() {
         `#include <opaque_fragment>
         float fr = pow(1.0 - abs(dot(normalize(normal), geometryViewDir)), 3.0);
         float glint = smoothstep(0.25, 0.9, dot(outgoingLight, vec3(0.3, 0.5, 0.2)));
-        gl_FragColor = vec4(outgoingLight * (0.35 + 1.2 * glint) + vec3(0.03, 0.06, 0.04) * fr, clamp(0.015 + fr * 0.55 + glint * 0.35, 0.0, 0.9));`
+        gl_FragColor = vec4(outgoingLight * (0.35 + 1.2 * glint) + vec3(0.036, 0.04, 0.046) * fr, clamp(0.015 + fr * 0.55 + glint * 0.35, 0.0, 0.9));`
       );
     };
     return m;
@@ -176,22 +178,31 @@ async function build() {
   const cup = new THREE.Group();
   cup.position.set(CUP.x, CUP.base, CUP.z);
   const cupGlass = glass();
-  cup.add(new THREE.Mesh(lathe(cupPts), cupGlass));
+  const cupBody = new THREE.Mesh(lathe(cupPts), cupGlass);
+  cupBody.renderOrder = 3;
+  cup.add(cupBody);
   // the handle
   const hdir = V(Math.cos(0.22), 0, Math.sin(0.22)); // on the right, turned a little toward us
   const hp = (r, y) => hdir.clone().multiplyScalar(r).setY(y);
-  cup.add(
-    new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3([hp(3.9, 5.9), hp(5.3, 5.8), hp(6.1, 4.8), hp(5.8, 3.0), hp(4.8, 2.1), hp(3.85, 1.9)]), 64, 0.3, 16),
-      cupGlass
-    )
+  const cupHandle = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3([hp(3.9, 5.9), hp(5.3, 5.8), hp(6.1, 4.8), hp(5.8, 3.0), hp(4.8, 2.1), hp(3.85, 1.9)]), 64, 0.3, 16),
+    cupGlass
   );
+  cupHandle.renderOrder = 3;
+  cup.add(cupHandle);
   scene.add(cup);
   const cupC = V(CUP.x, CUP.base, CUP.z);
 
   // the water: the one truly refracting thing, so the bag bends inside it
   const innerR = (y) => 3.4 + ((3.98 - 3.4) * (y - CUP.floor)) / (6.9 - CUP.floor);
   const waterTop = WATER_Y - CUP.base;
+  const rTop = innerR(waterTop) - 0.08;
+  const hotUniforms = {
+    uTime: { value: 0 },
+    uBoil: { value: 1 },
+    uBare: { value: 0 },
+    uSteep: { value: 0 },
+  };
   const waterMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     roughness: 0.02,
@@ -202,12 +213,168 @@ async function build() {
     attenuationDistance: 40,
     depthWrite: false,
   });
-  const water = new THREE.Mesh(
-    lathe([[0, CUP.floor + 0.01], [3.38, CUP.floor + 0.02], [innerR(waterTop) - 0.03, waterTop - 0.05], [innerR(waterTop) - 0.1, waterTop], [0, waterTop]]),
-    waterMat
-  );
+  waterMat.onBeforeCompile = (s) => {
+    s.uniforms.uTime = hotUniforms.uTime;
+    s.uniforms.uBoil = hotUniforms.uBoil;
+    s.vertexShader = s.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform float uTime;
+        uniform float uBoil;
+        vec3 simmerWave(vec2 p, float t) {
+          float r = length(p);
+          float env = smoothstep(${rTop.toFixed(3)}, ${(rTop * 0.68).toFixed(3)}, r) * uBoil;
+          float a1 = p.x * 2.1 + p.y * 1.4 - t * 5.2;
+          float a2 = -p.x * 1.7 + p.y * 2.4 - t * 4.4;
+          float a3 = r * 3.8 - t * 6.4;
+          float a4 = p.x * 3.4 - p.y * 2.9 + t * 5.8;
+          float h = (sin(a1) * 0.022 + sin(a2) * 0.018 + sin(a3) * 0.015 + sin(a4) * 0.011) * env;
+          float invR = r > 0.001 ? 1.0 / r : 0.0;
+          float dhx = (cos(a1) * 2.1 * 0.022 - cos(a2) * 1.7 * 0.018 + cos(a3) * 3.8 * p.x * invR * 0.015 + cos(a4) * 3.4 * 0.011) * env;
+          float dhz = (cos(a1) * 1.4 * 0.022 + cos(a2) * 2.4 * 0.018 + cos(a3) * 3.8 * p.y * invR * 0.015 - cos(a4) * 2.9 * 0.011) * env;
+          return vec3(h, dhx, dhz);
+        }`
+      )
+      .replace(
+        "#include <beginnormal_vertex>",
+        `#include <beginnormal_vertex>
+        vec3 _sw = vec3(0.0);
+        if (position.y > ${(waterTop - 0.02).toFixed(3)} && normal.y > 0.5) {
+          _sw = simmerWave(position.xz, uTime);
+          objectNormal = normalize(vec3(-_sw.y * 2.2, 1.0, -_sw.z * 2.2));
+        }`
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        transformed.y += _sw.x;`
+      );
+  };
+  const waterPts = [
+    [0, CUP.floor + 0.01],
+    [3.38, CUP.floor + 0.02],
+    [innerR(waterTop) - 0.03, waterTop - 0.05],
+    [rTop, waterTop],
+    [rTop * 0.84, waterTop],
+    [rTop * 0.68, waterTop],
+    [rTop * 0.52, waterTop],
+    [rTop * 0.36, waterTop],
+    [rTop * 0.2, waterTop],
+    [0, waterTop],
+  ];
+  const water = new THREE.Mesh(lathe(waterPts), waterMat);
   water.position.copy(cupC);
   scene.add(water);
+
+  // subtle condensation mist on the upper inner glass wall above the waterline
+  const mistMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: hotUniforms.uTime, uBare: hotUniforms.uBare },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewW;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vViewW = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uBare;
+      varying vec2 vUv;
+      varying vec3 vNormalW;
+      varying vec3 vViewW;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      void main() {
+        float band = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.25, vUv.y);
+        float n = noise(vec2(vUv.x * 16.0, vUv.y * 5.0 - uTime * 0.08)) * 0.65
+                + noise(vec2(vUv.x * 34.0 + 3.1, vUv.y * 11.0 - uTime * 0.14)) * 0.35;
+        float fr = pow(1.0 - abs(dot(normalize(vNormalW), normalize(vViewW))), 1.4);
+        float a = band * (0.45 + 0.55 * n) * (0.35 + 0.65 * fr) * mix(0.24, 0.28, uBare);
+        vec3 col = mix(vec3(1.0), vec3(0.88, 0.9, 0.92), uBare * 0.65);
+        gl_FragColor = vec4(col, a);
+      }`,
+  });
+  const mist = new THREE.Mesh(
+    lathe(
+      [
+        [innerR(waterTop + 0.04) - 0.03, waterTop + 0.04],
+        [innerR(waterTop + 0.55) - 0.03, waterTop + 0.55],
+        [innerR(6.82) - 0.03, 6.82],
+      ],
+      64
+    ),
+    mistMat
+  );
+  mist.position.copy(cupC);
+  mist.renderOrder = 2;
+  scene.add(mist);
+
+  // boiling micro-bubbles: rising effervescent bubbles + tiny ones clinging to the inner wall
+  const RISING_BUBBLES = 56;
+  const WALL_BUBBLES = 36;
+  const bubbleMat = new THREE.ShaderMaterial({
+    uniforms: { uBare: hotUniforms.uBare, uSteep: hotUniforms.uSteep },
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vNormalW;
+      varying vec3 vViewW;
+      void main() {
+        vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vNormalW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        vViewW = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform float uBare;
+      uniform float uSteep;
+      varying vec3 vNormalW;
+      varying vec3 vViewW;
+      void main() {
+        vec3 N = normalize(vNormalW);
+        vec3 V = normalize(vViewW);
+        vec3 L = normalize(vec3(-0.36, 0.78, 0.5));
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float rim = pow(1.0 - ndv, 2.0);
+        float spec = pow(max(dot(N, normalize(L + V)), 0.0), 28.0);
+        vec3 edgeCol = mix(mix(vec3(0.75, 0.78, 0.8), vec3(0.42, 0.45, 0.49), uBare), vec3(0.55, 0.34, 0.05), uSteep);
+        vec3 col = mix(edgeCol, vec3(1.0), clamp(spec * 1.4 + rim * 0.35, 0.0, 1.0));
+        float a = clamp(rim * 0.58 + spec * 0.95 + 0.06, 0.0, 0.92);
+        gl_FragColor = vec4(col, a);
+      }`,
+  });
+  const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), bubbleMat, RISING_BUBBLES + WALL_BUBBLES);
+  bubbles.renderOrder = 1;
+  bubbles.frustumCulled = false;
+  scene.add(bubbles);
+  const risingBubbles = Array.from({ length: RISING_BUBBLES }, () => ({
+    life: Math.random(),
+    speed: 0.35 + Math.random() * 0.55,
+    a: Math.random() * 6.283,
+    r: Math.sqrt(Math.random()) * 2.9,
+    size: 0.038 + Math.random() * 0.065,
+    wob: Math.random() * 6.283,
+    freq: 4 + Math.random() * 5,
+  }));
+  const wallBubbles = Array.from({ length: WALL_BUBBLES }, () => {
+    const y = CUP.floor + 0.35 + Math.random() * (waterTop - CUP.floor - 0.65);
+    const a = Math.random() * 6.283;
+    const r = innerR(y) - 0.08;
+    return { x: CUP.x + Math.cos(a) * r, y: CUP.base + y, z: CUP.z + Math.sin(a) * r, size: 0.028 + Math.random() * 0.036, phase: Math.random() * 6.283 };
+  });
+  const dummy = new THREE.Object3D();
 
   // ---- the teabag ----
   // Flat filter paper with its top corners folded in (the outline is in the
@@ -316,13 +483,109 @@ async function build() {
 
   // ---- steam, dye, ripples ----
   const puffTex = tex(puff());
-  const steam = [];
-  for (let i = 0; i < 16; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
-    s.userData = { life: Math.random(), speed: 0.16 + Math.random() * 0.1, a: Math.random() * 6.28, r: Math.random() * 2.6, wob: Math.random() * 6.28 };
-    steam.push(s);
-    scene.add(s);
-  }
+  const steamGeo = new THREE.PlaneGeometry(5.8, 7.6, 1, 1);
+  steamGeo.translate(0, 3.8, 0);
+  const makeSteamMat = (seed, speed, strength) =>
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: hotUniforms.uTime,
+        uBare: hotUniforms.uBare,
+        uSeed: { value: seed },
+        uSpeed: { value: speed },
+        uStrength: { value: strength },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uBare;
+        uniform float uSeed;
+        uniform float uSpeed;
+        uniform float uStrength;
+        varying vec2 vUv;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float s = 0.0, a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            s += a * noise(p);
+            p = p * 2.04 + vec2(11.3, 5.7);
+            a *= 0.5;
+          }
+          return s;
+        }
+        float density(vec2 uv) {
+          float y = uv.y;
+          float t = uTime * uSpeed;
+          float sway = sin(y * 5.0 - t * 2.2 + uSeed * 6.283) * (0.09 + 0.16 * y)
+                     + sin(y * 9.5 - t * 3.4 + uSeed * 11.0) * (0.025 + 0.04 * y);
+          float warp = (fbm(vec2(uv.x * 2.4 + uSeed * 3.7, y * 2.6 - t * 0.95)) - 0.5) * (0.24 + 0.34 * y);
+          float dx = (uv.x - 0.5) - sway - warp;
+          float w = 0.095 + 0.16 * y;
+          float core = exp(-(dx * dx) / (w * w));
+          float wisp = smoothstep(0.28, 0.82, fbm(vec2(dx * 5.5 + uSeed * 5.1, y * 3.1 - t * 1.25)));
+          float vFade = smoothstep(0.0, 0.15, y) * smoothstep(0.98, 0.2, y);
+          float hFade = smoothstep(0.0, 0.18, uv.x) * smoothstep(1.0, 0.82, uv.x);
+          return core * (0.38 + 0.62 * wisp) * vFade * hFade;
+        }
+        void main() {
+          float d = density(vUv);
+          if (d < 0.004) discard;
+          // subtle side-lighting across each curling wisp so it reads cleanly on #f1f1f1
+          float dL = density(vUv + vec2(-0.028, 0.015));
+          float lit = smoothstep(0.18, 0.78, 0.55 + (d - dL) * 6.0);
+          vec3 bareCol = mix(vec3(0.74, 0.76, 0.79), vec3(1.0), lit);
+          vec3 col = mix(vec3(1.0), bareCol, uBare);
+          float a = clamp(d * uStrength * mix(0.48, 0.72, uBare), 0.0, 0.74);
+          gl_FragColor = vec4(col, a);
+        }`,
+    });
+  const steam = [
+    { x: -1.1, z: 0.35, rot: 0.18, seed: 0.13, speed: 0.92, strength: 0.95, scale: 1.0 },
+    { x: 0.05, z: -0.2, rot: -0.14, seed: 0.41, speed: 1.08, strength: 1.05, scale: 1.08 },
+    { x: 1.15, z: 0.3, rot: 0.32, seed: 0.73, speed: 0.86, strength: 0.9, scale: 0.96 },
+    { x: -0.5, z: -0.9, rot: -0.42, seed: 1.19, speed: 1.0, strength: 0.82, scale: 0.92 },
+    { x: 0.65, z: 0.95, rot: 0.52, seed: 1.67, speed: 1.14, strength: 0.85, scale: 0.9 },
+    { x: -0.15, z: 0.4, rot: -0.05, seed: 2.23, speed: 0.78, strength: 0.88, scale: 1.12 },
+  ].map((cfg) => {
+    const m = new THREE.Mesh(steamGeo, makeSteamMat(cfg.seed, cfg.speed, cfg.strength));
+    m.position.set(CUP.x + cfg.x, WATER_Y - 0.1, CUP.z + cfg.z);
+    m.rotation.y = cfg.rot;
+    m.scale.setScalar(cfg.scale);
+    m.renderOrder = 4;
+    scene.add(m);
+    return m;
+  });
+  const boilRipples = Array.from({ length: 8 }, () => {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(0.84, 1, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(CUP.x, WATER_Y + 0.03, CUP.z);
+    m.renderOrder = 1;
+    m.userData = { t: null, maxR: 0.5 };
+    scene.add(m);
+    return m;
+  });
+  const spawnBoilRipple = (x, z, size) => {
+    const r = boilRipples.find((b) => b.userData.t === null);
+    if (!r) return;
+    r.position.set(x, WATER_Y + 0.03, z);
+    r.userData.t = 0;
+    r.userData.maxR = 0.28 + size * 4.5;
+  };
   const dye = [];
   for (let i = 0; i < 46; i++) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: new THREE.Color(...TEA), transparent: true, opacity: 0, depthWrite: false }));
@@ -364,6 +627,10 @@ async function build() {
       d.visible = false;
     }
     for (const r of ripples) {
+      r.userData.t = null;
+      r.material.opacity = 0;
+    }
+    for (const r of boilRipples) {
       r.userData.t = null;
       r.material.opacity = 0;
     }
@@ -525,18 +792,49 @@ async function build() {
       d.material.opacity = Math.sin(u.life * Math.PI) * 0.3 * (1 - s * 0.6);
       if (u.life >= 1) d.visible = false;
     }
-    for (const p of steam) {
-      const u = p.userData;
-      u.life += dt * u.speed;
-      if (u.life >= 1) {
-        u.life = 0;
-        u.a = Math.random() * 6.28;
-        u.r = Math.random() * 2.6;
+    hotUniforms.uTime.value += dt;
+    hotUniforms.uSteep.value = s;
+    hotUniforms.uBoil.value = 1 - s * 0.35;
+    const nowT = hotUniforms.uTime.value;
+    const minY = CUP.base + CUP.floor + 0.14;
+    const spanY = WATER_Y - 0.08 - minY;
+    for (let i = 0; i < RISING_BUBBLES; i++) {
+      const b = risingBubbles[i];
+      b.life += dt * b.speed * (1 - s * 0.25);
+      if (b.life >= 1) {
+        const popR = Math.min(b.r, innerR(waterTop) - 0.35);
+        if (Math.random() < 0.32) spawnBoilRipple(CUP.x + Math.cos(b.a) * popR, CUP.z + Math.sin(b.a) * popR, b.size);
+        b.life = 0;
+        b.a = Math.random() * 6.283;
+        b.r = Math.sqrt(Math.random()) * 2.95;
+        b.size = 0.038 + Math.random() * 0.065;
       }
-      p.position.set(CUP.x + Math.cos(u.a) * u.r + Math.sin(u.life * 4 + u.wob) * 0.6, WATER_Y + 0.4 + u.life * 7, CUP.z + Math.sin(u.a) * u.r * 0.6);
-      const size = 1.5 + u.life * 4;
-      p.scale.set(size, size * 1.3, 1);
-      p.material.opacity = Math.sin(u.life * Math.PI) ** 1.5 * 0.08;
+      const y = minY + Math.pow(b.life, 1.25) * spanY;
+      const maxR = innerR(y - CUP.base) - 0.25;
+      const rr = Math.min(b.r, maxR);
+      const wx = Math.sin(nowT * b.freq + b.wob) * 0.09;
+      const wz = Math.cos(nowT * b.freq * 0.85 + b.wob) * 0.09;
+      dummy.position.set(CUP.x + Math.cos(b.a) * rr + wx, y, CUP.z + Math.sin(b.a) * rr + wz);
+      const sc = b.size * (0.55 + 0.6 * b.life) * Math.min(1, b.life * 8) * Math.min(1, (1 - b.life) * 14);
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      bubbles.setMatrixAt(i, dummy.matrix);
+    }
+    for (let i = 0; i < WALL_BUBBLES; i++) {
+      const w = wallBubbles[i];
+      dummy.position.set(w.x, w.y, w.z);
+      dummy.scale.setScalar(w.size * (0.9 + 0.1 * Math.sin(nowT * 2.5 + w.phase)));
+      dummy.updateMatrix();
+      bubbles.setMatrixAt(RISING_BUBBLES + i, dummy.matrix);
+    }
+    bubbles.instanceMatrix.needsUpdate = true;
+    for (const r of boilRipples) {
+      if (r.userData.t === null) continue;
+      r.userData.t += dt;
+      const k = clamp01(r.userData.t / 0.55);
+      r.scale.setScalar(0.06 + k * r.userData.maxR);
+      r.material.opacity = (1 - k) * (1 - k) * (hotUniforms.uBare.value ? 0.42 : 0.5);
+      if (k >= 1) r.userData.t = null;
     }
     for (const r of ripples) {
       if (r.userData.t === null) continue;
@@ -618,8 +916,14 @@ async function build() {
     attach(el) {
       host = el;
       const page = getComputedStyle(el).getPropertyValue("--page").trim();
-      if (page === "transparent") scene.background = null;
+      const bare = page === "transparent";
+      if (bare) scene.background = null;
       else if (page) (scene.background ??= new THREE.Color()).set(page);
+      hemi.groundColor.setHex(bare ? 0xe6e6e6 : 0xd8e060);
+      groundMat.color.setHex(bare ? 0x1a1a1a : 0x2a2400);
+      cupShadow.material.color.setHex(bare ? 0x222222 : 0x282400);
+      hotUniforms.uBare.value = bare ? 1 : 0;
+      for (const r of boilRipples) r.material.color.setHex(bare ? 0xbec5cc : 0xffffff);
       reset();
       shown = false;
       host.append(canvas);

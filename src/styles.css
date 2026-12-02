@@ -730,3 +730,18 @@ html.on-page[style*="--dock-top"] .dock {
   transition-duration: 0s;
   transition-delay: 0s;
 }
+
+html.on-glass,
+.on-glass body {
+  background: transparent;
+}
+.on-glass #scene,
+.on-glass .scene-still {
+  top: 0;
+}
+.on-glass #scene,
+.on-glass .controls,
+.on-glass .dock {
+  transition-duration: 280ms;
+  transition-delay: 0s;
+}

@@ -26,16 +26,17 @@ export class Renderer {
    * weather backdrop), e.g. the live one on the home page. The shader then
    * writes straight (not premultiplied) alpha, as it does for thumbnails.
    */
-  constructor(canvas, { transparent = false } = {}) {
+  constructor(canvas, { transparent = false, transparentPage = false } = {}) {
     this.canvas = canvas;
     this.transparent = transparent;
+    this.transparentPage = transparentPage;
     // the page colour around the weather panel (see background.glsl)
     this.pageColor = [1, 1, 1];
     // the painting's left and right margins, as a fraction of the short side
     this.sideInset = 0.055;
     const gl = canvas.getContext("webgl2", {
       antialias: false,
-      alpha: transparent,
+      alpha: transparent || transparentPage,
       premultipliedAlpha: !transparent,
       depth: false,
       stencil: false,
@@ -120,7 +121,7 @@ export class Renderer {
     gl.uniform1i(this.u.uDyn, 1);
     gl.uniform1i(this.u.uTextTex, 2);
     this.bu = {};
-    for (const name of ["uRes", "uTime", "uWeatherA", "uWeatherB", "uBackdropInsetsY", "uPage", "uSideInset"]) this.bu[name] = gl.getUniformLocation(this.bgProg, name);
+    for (const name of ["uRes", "uTime", "uWeatherA", "uWeatherB", "uBackdropInsetsY", "uPage", "uSideInset", "uTransparentPage"]) this.bu[name] = gl.getUniformLocation(this.bgProg, name);
   }
 
   floatTex(w, h) {
@@ -241,6 +242,7 @@ export class Renderer {
       gl.uniform2f(this.bu.uBackdropInsetsY, backdropTop, backdropBottom);
       gl.uniform3fv(this.bu.uPage, this.pageColor);
       gl.uniform1f(this.bu.uSideInset, this.sideInset);
+      gl.uniform1i(this.bu.uTransparentPage, this.transparentPage ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     // 2. the ice cream, only where it can be
@@ -302,6 +304,7 @@ export class Renderer {
     gl.uniform2f(u.uBackdropInsetsY, backdropTop, backdropBottom);
     if (u.uPage) gl.uniform3fv(u.uPage, this.pageColor);
     if (u.uSideInset) gl.uniform1f(u.uSideInset, this.sideInset);
+    if (u.uTransparentPage) gl.uniform1i(u.uTransparentPage, this.transparentPage ? 1 : 0);
     gl.uniform3fv(u.uLightTint, U.lightTint);
     gl.uniform3f(u.uCamPos, U.camPos.x, U.camPos.y, U.camPos.z);
     gl.uniformMatrix3fv(u.uCamBasis, false, U.camBasis);

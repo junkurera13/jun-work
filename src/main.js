@@ -33,22 +33,27 @@ const OBJ_CENTER_Y = -1.95; // middle of bar + stick in object space
 const OBJ_Y_OFFSET = -0.35;
 const REST_YAW = -0.4;
 
-let renderer;
-try {
-  renderer = new Renderer(canvas);
-} catch {
-  document.body.classList.add("no-webgl");
-}
-
-// Inside the home page the page keeps that page's colour (its frame's data-page)
-// instead of white, so the ice cream sits on the same yellow.
 let pageColor;
 try {
   pageColor = window.frameElement?.dataset.page;
 } catch {
   // a frame on another site
 }
-if (pageColor && /^#[0-9a-f]{6}$/i.test(pageColor)) {
+const transparentPage = pageColor === "transparent";
+
+let renderer;
+try {
+  renderer = new Renderer(canvas, { transparentPage });
+} catch {
+  document.body.classList.add("no-webgl");
+}
+
+// Inside the home page the page keeps that page's colour (its frame's data-page)
+// instead of white, so the ice cream sits on the same yellow.
+if (transparentPage) {
+  document.documentElement.classList.add("on-page", "on-glass");
+  if (renderer) renderer.sideInset = 0.042;
+} else if (pageColor && /^#[0-9a-f]{6}$/i.test(pageColor)) {
   document.documentElement.classList.add("on-page");
   document.documentElement.style.background = pageColor;
   document.body.style.background = pageColor;
@@ -681,7 +686,7 @@ function updateLayout() {
     // On a coloured page (inside the home page) the weather words sit inside the
     // painting, near its top edge. The painting has the same margin top and
     // bottom, a little smaller than on its own page.
-    const margin = 0.032 * shortSide;
+    const margin = (transparentPage ? 0.042 : 0.032) * shortSide;
     const rowMargin = 0.055 * shortSide;
     backdropInsetTop = margin;
     backdropInsetBottom = margin;

@@ -1359,11 +1359,13 @@ void main() {
   vec3 ro = uCamPos;
   float pixAngle = 2.0 * uTanHalfFov / uRes.y;
 
-  vec3 bg = uThumb ? vec3(0.0) : background(gl_FragCoord.xy);
-  float bgA = uThumb ? 0.0 : 1.0;
+  vec4 bgRaw = uThumb ? vec4(0.0) : backgroundRgba(gl_FragCoord.xy);
+  vec3 bg = uTransparentPage ? bgRaw.rgb : mix(uPage, bgRaw.rgb, bgRaw.a);
+  float bgA = uThumb ? 0.0 : (uTransparentPage ? bgRaw.a : 1.0);
+  vec4 bgOut = uThumb ? vec4(0.0) : (uTransparentPage ? vec4(bg * bgA, bgA) : vec4(bg, 1.0));
   float t0, t1;
   if (!boxHit(ro, rd, uBoundMin, uBoundMax, t0, t1)) {
-    outColor = vec4(bg, bgA);
+    outColor = bgOut;
     return;
   }
   float t = max(t0, 0.0);
@@ -1385,7 +1387,7 @@ void main() {
     cov = clamp((1.0 - minRatio) / 0.7, 0.0, 1.0);
     t = tBest;
     if (cov <= 0.0) {
-      outColor = vec4(bg, bgA);
+      outColor = bgOut;
       return;
     }
   }
@@ -1395,5 +1397,12 @@ void main() {
   col = pow(col, vec3(1.0 / 2.2));
   // tiny dither against banding in the smooth gradients
   col += (hash12(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) / 255.0;
-  outColor = uThumb ? vec4(col, cov) : vec4(mix(bg, col, cov), 1.0);
+  if (uThumb) {
+    outColor = vec4(col, cov);
+  } else if (uTransparentPage) {
+    float outA = cov + bgA * (1.0 - cov);
+    outColor = vec4(col * cov + bg * bgA * (1.0 - cov), outA);
+  } else {
+    outColor = vec4(mix(bg, col, cov), 1.0);
+  }
 }

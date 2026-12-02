@@ -1,4 +1,5 @@
 // Entry for the home page (/): a vertical stack of widgets with WORK / PLAY tabs below.
+import "@fontsource-variable/figtree";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/roboto-mono";
 import { mountMagicChoc } from "../home/magic-choc.js";
@@ -6,14 +7,19 @@ import { mountCard } from "../card/card.js";
 import { hakataFace } from "../card/hakata.js";
 import { mountAnvil } from "../anvil/anvil.js";
 import { mountSword } from "../sword/sword.js";
-import { mountTea } from "../tea/tea.js";
 import { mountGizmo } from "../gizmo/gizmo.js";
 import { openPanel, closePanel } from "./panel.js";
-import { shaped, unshaped } from "./shape.js";
+import { shaped, fitShape, unshaped } from "./shape.js";
 import { jelly } from "./jelly.js";
 import { bootScreen, liveGizmo } from "./gizmo-bits.js";
 import { VOICE_PILLS, startVoicePills } from "./voice-pill.js";
 import { slateWaves } from "./slate-waves.js";
+import { keysEntry } from "./keys.js";
+import { heatDotsEntry } from "./heat-dots.js";
+import { agentCardsEntry } from "./agent-cards.js";
+import { winErrorEntry } from "./win-error.js";
+import { widgetDockEntry } from "./widget-dock.js";
+import { bubbleWrapEntry, warmBubbleWrap } from "./bubble-wrap.js";
 
 // On WORK, right under the about card: the live Gizmo 1, with no card
 // behind it. The device, PTT bar and all, is exactly the widget's width.
@@ -30,7 +36,7 @@ const GIZMO_NUDGE = 0.021;
 // for crisp speaker holes and screen edges.
 // No spinning it round: on hover it leans a little toward the pointer.
 const GIZMO_TILT = { yaw: 0.22, pitch: 0.16 }; // radians, at the edges
-const gizmoPixelRatio = () => Math.min(3, (devicePixelRatio || 1) * 1.5);
+const gizmoPixelRatio = () => Math.min(2, (devicePixelRatio || 1) * 1.15);
 function gizmoWidget() {
   const li = document.createElement("li");
   li.className = "widget widget--bare";
@@ -288,14 +294,12 @@ const PLAY_H = 1.25;
 let face;
 let choc; // the Magic Choc is made once and kept: it has no way to stop
 const ICECREAM_PANEL = `
-  <div class="panel-project">
-    <header class="panel-title">
+  <div class="icp">
+    <iframe class="icp-frame" src="/icecream/" title="Magic Choc ice cream" allow="autoplay"></iframe>
+    <header class="panel-title panel-float-title">
       <h2 class="panel-title-name">Magic Choc</h2>
       <span class="panel-title-meta">2026</span>
     </header>
-    <div class="icp">
-      <iframe class="icp-frame" src="/icecream/" title="Magic Choc ice cream" allow="autoplay"></iframe>
-    </div>
   </div>`;
 
 function openIcecreamPanel(li) {
@@ -303,6 +307,7 @@ function openIcecreamPanel(li) {
   openPanel(li, {
     content: ICECREAM_PANEL,
     label: "Magic Choc",
+    plain: true,
     onClose: () => frame?.remove(),
   });
   frame = document.querySelector(".panel-body .icp-frame");
@@ -311,6 +316,111 @@ function openIcecreamPanel(li) {
     () => frame.contentWindow?.addEventListener("keydown", (e) => e.key === "Escape" && closePanel()),
     { once: true }
   );
+}
+
+const CHEF_OKADA_SVG = `
+<svg class="omurice-chef" data-mood="neutral" viewBox="0 0 220 240" aria-hidden="true">
+  <g class="om-chef-body">
+    <path d="M38 238 C40 196 70 178 110 178 C150 178 180 196 182 238 Z" fill="#fbf6ea" stroke="#17110c" stroke-width="5"/>
+    <path d="M110 180 L110 238" stroke="#17110c" stroke-width="3"/>
+    <circle cx="96" cy="204" r="4" fill="#17110c"/><circle cx="96" cy="224" r="4" fill="#17110c"/>
+    <circle cx="124" cy="204" r="4" fill="#17110c"/><circle cx="124" cy="224" r="4" fill="#17110c"/>
+    <path d="M86 178 L110 196 L134 178 L128 172 L110 182 L92 172 Z" fill="#b8322a" stroke="#17110c" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <g class="om-chef-head">
+    <path d="M62 86 C40 80 38 46 62 42 C64 18 96 10 108 28 C120 8 156 16 152 42 C178 44 178 82 156 86 Z" fill="#fbf6ea" stroke="#17110c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M64 84 L156 84 L152 102 L68 102 Z" fill="#fbf6ea" stroke="#17110c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M86 50 C88 62 86 72 84 82 M110 40 C112 56 112 70 110 82 M134 50 C134 62 136 72 138 82" stroke="#17110c" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="56" cy="134" rx="11" ry="14" fill="#f2d3b0" stroke="#17110c" stroke-width="5"/>
+    <ellipse cx="164" cy="134" rx="11" ry="14" fill="#f2d3b0" stroke="#17110c" stroke-width="5"/>
+    <path d="M60 104 C58 150 76 176 110 176 C144 176 162 150 160 104 Z" fill="#f2d3b0" stroke="#17110c" stroke-width="5" stroke-linejoin="round"/>
+    <path class="om-brow-l" d="M78 112 C86 106 96 106 102 112" stroke="#17110c" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path class="om-brow-r" d="M118 112 C124 106 134 106 142 112" stroke="#17110c" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <g class="om-eyes">
+      <ellipse cx="92" cy="128" rx="9" ry="14" fill="#fff" stroke="#17110c" stroke-width="4"/>
+      <ellipse cx="128" cy="128" rx="9" ry="14" fill="#fff" stroke="#17110c" stroke-width="4"/>
+      <g class="om-pupils">
+        <path d="M93 124 m-5 0 a5 9 0 1 0 10 0 a5 9 0 1 0 -10 0 Z" fill="#17110c"/>
+        <path d="M129 124 m-5 0 a5 9 0 1 0 10 0 a5 9 0 1 0 -10 0 Z" fill="#17110c"/>
+        <path d="M95 118 l3 -2 l-1 5 Z M131 118 l3 -2 l-1 5 Z" fill="#fff"/>
+      </g>
+      <path class="om-lids" d="M82 124 C86 112 98 112 102 124 Z M118 124 C122 112 134 112 138 124 Z" fill="#f2d3b0" stroke="#17110c" stroke-width="3"/>
+    </g>
+    <ellipse cx="110" cy="146" rx="12" ry="9" fill="#17110c"/>
+    <ellipse cx="106" cy="143" rx="4" ry="2.5" fill="#fff" opacity=".8"/>
+    <path class="om-mouth om-m-neutral" d="M98 168 C104 171 116 171 122 168" stroke="#17110c" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path class="om-mouth om-m-happy" d="M90 162 C96 178 124 178 130 162 Z" fill="#7a1d18" stroke="#17110c" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M110 154 C100 150 88 152 80 160 C76 164 70 162 70 156 C72 166 86 168 96 162 C102 159 107 158 110 160 C113 158 118 159 124 162 C134 168 148 166 150 156 C150 162 144 164 140 160 C132 152 120 150 110 154 Z" fill="#17110c"/>
+    <g class="om-fx-happy"><path d="M40 70 l6 6 m0 -6 l-6 6 M176 60 l6 6 m0 -6 l-6 6" stroke="#b8322a" stroke-width="4" stroke-linecap="round"/></g>
+  </g>
+</svg>`;
+
+const OMURICE_PANEL = `
+  <div class="omp">
+    <iframe class="omp-frame" src="https://omu-rice.vercel.app" title="Omurice: The Hanjuku-tei Trial" allow="autoplay"></iframe>
+    <header class="panel-title panel-float-title">
+      <h2 class="panel-title-name">Omurice</h2>
+      <a class="panel-title-meta" href="https://omu-rice.vercel.app" target="_blank" rel="noopener">omu-rice.vercel.app</a>
+      <span class="panel-title-meta">2026</span>
+    </header>
+  </div>`;
+
+function omuriceEntry() {
+  const li = document.createElement("li");
+  li.className = "widget widget--omurice widget--opens";
+  li.style.setProperty("--r", 1.0);
+  li.setAttribute("aria-label", "Omurice");
+  li.innerHTML = `
+    <div class="omurice-rays" aria-hidden="true"></div>
+    <div class="omurice-stage">
+      <div class="omurice-head">
+        <span class="omurice-presents">Hanjuku-tei presents</span>
+        <span class="omurice-wordmark">OMURICE</span>
+      </div>
+      <div class="omurice-chef-area">
+        <span class="omurice-bubble">Next! You, the new cook?</span>
+        ${CHEF_OKADA_SVG}
+      </div>
+    </div>`;
+  li.addEventListener("click", () => {
+    let frame;
+    openPanel(li, {
+      content: OMURICE_PANEL,
+      label: "Omurice",
+      plain: true,
+      onClose: () => frame?.remove(),
+    });
+    frame = document.querySelector(".panel-body .omp-frame");
+  });
+  return {
+    li,
+    mount() {
+      const svg = li.querySelector(".omurice-chef");
+      const pupils = li.querySelector(".om-pupils");
+      const blink = setInterval(() => {
+        svg.classList.add("is-blink");
+        setTimeout(() => svg.classList.remove("is-blink"), 130);
+      }, 3600);
+      const onMove = (e) => {
+        const r = svg.getBoundingClientRect();
+        if (!r.width) return;
+        const dx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / 240));
+        const dy = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height * 0.52)) / 240));
+        pupils.setAttribute("transform", `translate(${(dx * 3).toFixed(2)} ${(dy * 2.5).toFixed(2)})`);
+      };
+      const onEnter = () => (svg.dataset.mood = "happy");
+      const onLeave = () => (svg.dataset.mood = "neutral");
+      addEventListener("pointermove", onMove, { passive: true });
+      li.addEventListener("pointerenter", onEnter);
+      li.addEventListener("pointerleave", onLeave);
+      return () => {
+        clearInterval(blink);
+        removeEventListener("pointermove", onMove);
+        li.removeEventListener("pointerenter", onEnter);
+        li.removeEventListener("pointerleave", onLeave);
+      };
+    },
+  };
 }
 
 const PLAY = [
@@ -337,7 +447,6 @@ const PLAY = [
   { aria: "Slate card, in Hakata-ori", spill: 1.55, aspect: 1.15, r: 0.79, mount: (li) => mountCard(stage(li), { face: (face ??= hakataFace()) }).destroy },
   { aria: "Amplified Anvil, ARC Raiders", spill: 1.4, r: 1.06, mount: (li) => mountAnvil(stage(li)).destroy },
   { aria: "Demon-Destroyer Sword, Black Clover", spill: 1.3, r: 1.07, y: -0.018, mount: (li) => mountSword(stage(li)).destroy },
-  { aria: "Sri Lankan green tea", spill: 1.4, aspect: 1.4, r: 0.63, y: 0.036, mount: (li) => mountTea(stage(li)).destroy },
 ];
 function stage(li) {
   const el = document.createElement("div");
@@ -395,53 +504,187 @@ function aboutWidget() {
 
 const stack = document.querySelector(".stack");
 const tabs = document.querySelectorAll(".tab");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-let unmounts = []; // stops the PLAY pieces when the tab changes
+const sharedAbout = aboutWidget();
+shaped(sharedAbout);
+jelly(sharedAbout);
 
-function show(name) {
+let activeTab = null;
+let mountedTab = null;
+let switchToken = 0;
+let tabAnims = [];
+let unmounts = []; // stops the live pieces when the tab changes
+let lazyObserver = null;
+let stackGap = 0;
+
+function syncGap() {
+  stackGap = parseFloat(getComputedStyle(stack).rowGap) || 0;
+}
+
+function buildEntries(name) {
+  if (name === "play") {
+    const playItems = PLAY.map((item) => ({ li: playWidget(item), mount: item.mount }));
+    const entries = [playItems[0], playItems[1], widgetDockEntry(), sharedAbout, bubbleWrapEntry(), playItems[2], winErrorEntry(), agentCardsEntry(), heatDotsEntry(), keysEntry(), ...playItems.slice(3), omuriceEntry()];
+    return entries.map((e) => (e.li ? e : { li: e }));
+  }
+  return [
+    { li: oddboxWidget() },
+    { li: sharedAbout },
+    { li: gizmoWidget(), mount: (li) => mountGizmo(stage(li), { fill: GIZMO_FILL, pixelRatio: gizmoPixelRatio(), tilt: GIZMO_TILT, controls: ["ptt"], onDeviceClick: () => openGizmoPanel(li) }).destroy },
+    { li: slateWidget() },
+    { li: castWidget() },
+  ];
+}
+
+function mountStaggered(entries, token) {
+  lazyObserver?.disconnect();
+  lazyObserver = null;
+
+  const near = [];
+  const deferred = new Map();
+  const nearCutoff = innerHeight * 1.05;
+
+  for (const e of entries) {
+    if (!e.mount) continue;
+    const r = e.li.getBoundingClientRect();
+    const dist = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+    if (dist <= nearCutoff) near.push({ ...e, dist });
+    else deferred.set(e.li, e);
+  }
+  near.sort((a, b) => a.dist - b.dist);
+
+  const mountOne = (entry) => {
+    if (token !== switchToken) return;
+    const stop = entry.mount(entry.li);
+    if (stop) unmounts.push(stop);
+  };
+
+  const next = () => {
+    if (token !== switchToken || !near.length) return;
+    mountOne(near.shift());
+    if (near.length) requestAnimationFrame(next);
+  };
+  if (near.length) requestAnimationFrame(next);
+
+  if (deferred.size) {
+    lazyObserver = new IntersectionObserver(
+      (hits) => {
+        if (token !== switchToken) return;
+        for (const hit of hits) {
+          if (!hit.isIntersecting) continue;
+          const entry = deferred.get(hit.target);
+          if (!entry) continue;
+          deferred.delete(hit.target);
+          lazyObserver.unobserve(hit.target);
+          mountOne(entry);
+        }
+        if (!deferred.size) {
+          lazyObserver?.disconnect();
+          lazyObserver = null;
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+    for (const li of deferred.keys()) lazyObserver.observe(li);
+  }
+}
+
+async function show(name) {
+  if (name === activeTab) return;
+  const initial = activeTab === null;
+  const dir = name === "play" ? 1 : -1;
+  activeTab = name;
+  const token = ++switchToken;
+
+  for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
+
+  for (const a of tabAnims) a.cancel();
+  tabAnims = [];
+
+  if (mountedTab === name) {
+    // reversed mid-exit before the DOM swapped: keep everything mounted
+    return;
+  }
+
+  const aboutRect = sharedAbout.getBoundingClientRect();
+  const anchorAbout = !initial && sharedAbout.isConnected && aboutRect.bottom > 80 && aboutRect.top < innerHeight - 80;
+
+  if (!initial) {
+    const outgoing = [...stack.children].filter((el) => !(anchorAbout && el === sharedAbout));
+    const exitFrames = reduceMotion
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 32}px) scale(0.97)`, opacity: 0 }];
+    const exitOpts = { duration: reduceMotion ? 110 : 140, easing: EASE_OUT, fill: "forwards" };
+    tabAnims = outgoing.map((el) => el.animate(exitFrames, exitOpts));
+    await Promise.all(tabAnims.map((a) => a.finished.catch(() => {})));
+    if (token !== switchToken) return;
+    for (const a of tabAnims) a.cancel();
+    tabAnims = [];
+  }
+
+  lazyObserver?.disconnect();
+  lazyObserver = null;
   for (const stop of unmounts) stop?.();
   unmounts = [];
+  for (const li of stack.children) if (li !== sharedAbout) unshaped(li);
+
   const play = name === "play";
-  // each entry: its widget, and (for the 3D ones) how to start it. WORK:
-  // Oddbox Kids, the about card, the Gizmo, Slate and Cast. PLAY: its 3D
-  // pieces with the about card in the middle.
-  const about = aboutWidget();
-  let entries;
-  if (play) {
-    entries = PLAY.map((item) => ({ li: playWidget(item), mount: item.mount }));
-    entries.splice(Math.floor(entries.length / 2), 0, { li: about });
-  } else {
-    entries = [
-      { li: oddboxWidget() },
-      { li: about },
-      { li: gizmoWidget(), mount: (li) => mountGizmo(stage(li), { fill: GIZMO_FILL, pixelRatio: gizmoPixelRatio(), tilt: GIZMO_TILT, controls: ["ptt"], onDeviceClick: () => openGizmoPanel(li) }).destroy },
-      { li: slateWidget() },
-      { li: castWidget() },
-    ];
-  }
-  for (const li of stack.children) unshaped(li);
-  // every card but the Gizmo (which leans toward the pointer itself) gets
-  // its shape, and wobbles when the pointer pokes in
-  for (const { li } of entries)
-    if (!li.classList.contains("widget--bare")) {
+  mountedTab = name;
+  const entries = buildEntries(name);
+  for (const { li } of entries) {
+    if (li !== sharedAbout && !li.classList.contains("widget--bare")) {
       shaped(li);
       jelly(li);
     }
+  }
   stack.classList.toggle("stack--play", play);
   stack.replaceChildren(...entries.map((e) => e.li));
-  // the 3D pieces measure their widget, so they mount once it's on the page
-  for (const { li, mount } of entries) if (mount) unmounts.push(mount(li));
-  about.scrollIntoView({ block: "center" });
+  syncGap();
+  for (const { li } of entries) if (!li.classList.contains("widget--bare")) fitShape(li);
+
+  if (anchorAbout) {
+    const dy = sharedAbout.getBoundingClientRect().top - aboutRect.top;
+    if (Math.abs(dy) > 0.5) scrollBy(0, dy);
+  } else {
+    sharedAbout.scrollIntoView({ block: "center" });
+  }
   loop();
-  for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.tab === name));
+
+  if (!initial) {
+    const entering = [...stack.children].filter((el) => !(anchorAbout && el === sharedAbout));
+    const enterFrames = reduceMotion
+      ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ transform: `translateX(${dir * 38}px) scale(0.96)`, opacity: 0 }, { transform: "none", opacity: 1 }];
+    tabAnims = entering.map((el) => {
+      const r = el.getBoundingClientRect();
+      const dist = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+      const delay = reduceMotion ? 0 : Math.min(105, Math.round(dist / 260) * 35);
+      return el.animate(enterFrames, {
+        duration: reduceMotion ? 150 : 280,
+        delay,
+        easing: EASE_OUT,
+        fill: "backwards",
+      });
+    });
+  }
+
+  mountStaggered(entries, token);
 }
+
+// warm up the woven card texture and bubble wrap sprites while idle so the first switch to PLAY is smooth
+(window.requestIdleCallback ?? ((f) => setTimeout(f, 400)))(() => {
+  face ??= hakataFace();
+  warmBubbleWrap();
+});
 
 // The list scrolls forever, both ways: as you near one end, widgets from
 // the far end are moved over to it, and the page scrolls by just as much,
 // so nothing on screen moves. (Moving a widget keeps its 3D piece running.)
 const BUFFER = 160; // px kept past each edge of the screen
 function loop() {
-  const gap = parseFloat(getComputedStyle(stack).rowGap) || 0;
+  const gap = stackGap;
   // too few widgets to fill the screen, both buffers and one more widget:
   // it can't wrap without showing the seam (or juggling the same widget
   // back and forth), so it just scrolls normally
@@ -465,7 +708,10 @@ function loop() {
   }
 }
 addEventListener("scroll", loop, { passive: true });
-addEventListener("resize", loop);
+addEventListener("resize", () => {
+  syncGap();
+  loop();
+});
 
 // always start on the about card on load, rather than where the last visit
 // left off

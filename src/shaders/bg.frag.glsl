@@ -11,5 +11,6 @@ uniform float uTime;
 #include "background.glsl"
 
 void main() {
-  outColor = vec4(background(gl_FragCoord.xy), 1.0);
+  vec4 bg = backgroundRgba(gl_FragCoord.xy);
+  outColor = uTransparentPage ? vec4(bg.rgb * bg.a, bg.a) : vec4(mix(uPage, bg.rgb, bg.a), 1.0);
 }

@@ -12,6 +12,11 @@
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>icecream · jun park</title>
+    <script>
+      try {
+        if (window.frameElement?.dataset.page === "transparent") document.documentElement.classList.add("on-glass");
+      } catch {}
+    </script>
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>

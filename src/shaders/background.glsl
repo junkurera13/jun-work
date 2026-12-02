@@ -10,6 +10,7 @@ uniform float uWeatherB; // brutal summer
 uniform vec2 uBackdropInsetsY; // top and bottom margins in render pixels
 uniform vec3 uPage; // the page colour around the panel (white; yellow inside the home page)
 uniform float uSideInset; // left and right margins, as a fraction of the short side
+uniform bool uTransparentPage;
 
 float fbm2(vec2 p) {
   float a = 0.5;
@@ -111,8 +112,8 @@ vec3 sceneBrutal(vec2 uv, vec2 q, float t, vec2 sun) {
   return c;
 }
 
-/** Background colour at a pixel (linear-ish display colour, already final). */
-vec3 background(vec2 fc) {
+/** Background colour + mask at a pixel (straight RGB in rgb, watercolour mask in a). */
+vec4 backgroundRgba(vec2 fc) {
   float m = min(uRes.x, uRes.y);
   float bottom = uBackdropInsetsY.y;
   float top = uRes.y - uBackdropInsetsY.x;
@@ -124,7 +125,7 @@ vec3 background(vec2 fc) {
   // watercolour-ish ragged edge that bleeds into the white page
   float edge = sdRoundRect(fc - c, hs, r) + (fbm2(q * 7.0) - 0.5) * blur * 1.2;
   float mask = 1.0 - smoothstep(-blur, blur * 0.4, edge);
-  if (mask <= 0.0) return uPage;
+  if (mask <= 0.0) return vec4(uPage, 0.0);
 
   vec2 uv = (fc - (c - hs)) / (2.0 * hs);
   float t = uTime;
@@ -142,5 +143,5 @@ vec3 background(vec2 fc) {
   col *= 0.93 + 0.12 * fbm2(q * 3.2 + 4.0);
   col += (hash12(fc) - 0.5) * 0.045 + (vnoise2(fc * 0.35) - 0.5) * 0.025;
   col = mix(col, vec3(1.0), 0.14);
-  return mix(uPage, clamp(col, 0.0, 1.0), mask);
+  return vec4(clamp(col, 0.0, 1.0), mask);
 }

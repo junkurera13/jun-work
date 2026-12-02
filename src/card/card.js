@@ -241,6 +241,7 @@ export function mountCard(host, { face = placeholderFace() } = {}) {
   host.style.cursor = "pointer";
 
   let destroyed = false;
+  let inView = true;
   let raf = 0;
   let t = 0;
   let last = performance.now();
@@ -256,8 +257,31 @@ export function mountCard(host, { face = placeholderFace() } = {}) {
     }
   };
 
-  function frame(now) {
+  function syncRun() {
     if (destroyed) return;
+    const active = inView && !document.hidden;
+    if (active && !raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    } else if (!active && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  }
+
+  const io = new IntersectionObserver(
+    ([entry]) => {
+      inView = entry.isIntersecting;
+      syncRun();
+    },
+    { rootMargin: "160px" }
+  );
+  io.observe(host);
+  document.addEventListener("visibilitychange", syncRun);
+
+  function frame(now) {
+    raf = 0;
+    if (destroyed || !inView || document.hidden) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -318,12 +342,14 @@ export function mountCard(host, { face = placeholderFace() } = {}) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     host.classList.add("is-live");
   }
-  raf = requestAnimationFrame(frame);
+  syncRun();
 
   return {
     destroy() {
       destroyed = true;
       cancelAnimationFrame(raf);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", syncRun);
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerleave", onLeave);
       host.removeEventListener("click", onClick);

@@ -12,7 +12,7 @@
 // with a small spring. While it's open, the widget's contents are
 // switched off (so the Gizmo stops rendering behind it).
 
-import { shaped, fitShape } from "./shape.js";
+import { shaped, fitShape, unshaped } from "./shape.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -77,10 +77,10 @@ function build() {
 // fits comfortably
 const ASPECT = 10 / 16;
 function layout() {
-  let w = Math.min(1280, innerWidth - 24);
+  let w = Math.min(1400, innerWidth - 20);
   let h = w * ASPECT;
-  if (h > innerHeight * 0.9) {
-    h = innerHeight * 0.9;
+  if (h > innerHeight * 0.94) {
+    h = innerHeight * 0.94;
     w = h / ASPECT;
   }
   Object.assign(panel.style, {
@@ -113,11 +113,12 @@ const sourceContents = (on) => {
 // content: the panel's HTML (empty if none); label: its name for screen
 // readers; onClose: called once it has closed and gone (to stop anything
 // live the opener started in it)
-export function openPanel(from, { content = "", label = "", onClose } = {}) {
+export function openPanel(from, { content = "", label = "", plain = false, onClose } = {}) {
   if (open) return;
   if (!panel) build();
   cleanup?.();
   cleanup = onClose ?? null;
+  panel.classList.toggle("panel--plain", plain);
   panel.querySelector(".panel-body").innerHTML = content;
   if (label) panel.setAttribute("aria-label", label);
   else panel.removeAttribute("aria-label");
@@ -127,7 +128,13 @@ export function openPanel(from, { content = "", label = "", onClose } = {}) {
   source = from;
   panel.hidden = backdrop.hidden = false;
   layout();
-  fitShape(panel);
+  if (plain) {
+    unshaped(panel);
+    panel.style.clipPath = "";
+  } else {
+    shaped(panel, { short: true });
+    fitShape(panel);
+  }
   document.documentElement.classList.add("panel-open");
   // focus the panel itself (not its x, which a stray Enter would press)
   panel.focus({ preventScroll: true });

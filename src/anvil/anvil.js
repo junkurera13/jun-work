@@ -192,13 +192,14 @@ export function mountAnvil(host) {
   host.style.touchAction = "none";
 
   let destroyed = false;
+  let inView = true;
   let raf = 0;
   let t = 0;
   let last = performance.now();
 
   const resize = () => {
     // Cap DPR cleanly for smooth 60fps raymarching on high-DPI displays
-    const dpr = Math.min(1.75, devicePixelRatio || 1);
+    const dpr = Math.min(1.5, devicePixelRatio || 1);
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) {
@@ -207,8 +208,31 @@ export function mountAnvil(host) {
     }
   };
 
-  function frame(now) {
+  function syncRun() {
     if (destroyed) return;
+    const active = inView && !document.hidden;
+    if (active && !raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    } else if (!active && raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+  }
+
+  const io = new IntersectionObserver(
+    ([entry]) => {
+      inView = entry.isIntersecting;
+      syncRun();
+    },
+    { rootMargin: "160px" }
+  );
+  io.observe(host);
+  document.addEventListener("visibilitychange", syncRun);
+
+  function frame(now) {
+    raf = 0;
+    if (destroyed || !inView || document.hidden) return;
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -309,13 +333,15 @@ export function mountAnvil(host) {
     host.classList.add("is-live");
   }
 
-  raf = requestAnimationFrame(frame);
+  syncRun();
 
   return {
     fire,
     destroy() {
       destroyed = true;
       cancelAnimationFrame(raf);
+      io.disconnect();
+      document.removeEventListener("visibilitychange", syncRun);
       host.removeEventListener("pointerdown", onDown);
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerup", onUp);
