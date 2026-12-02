@@ -276,9 +276,9 @@ const PLAY = [
       } else li.append(choc);
     },
   },
-  { aria: "Slate card, in Hakata-ori", spill: 1.55, aspect: 1.15, r: 0.79, mount: (li) => mountCard(stage(li), { face: (face ??= hakataFace()) }).destroy },
-  { aria: "Amplified Anvil, ARC Raiders", spill: 1.4, r: 1.005, y: 0.006, mount: (li) => mountAnvil(stage(li)).destroy },
-  { aria: "Demon-Destroyer Sword, Black Clover", spill: 1.3, r: 1.06, y: -0.01, mount: (li) => mountSword(stage(li)).destroy },
+  { aria: "Slate card, in Hakata-ori", smaller: true, spill: 1.55, aspect: 1.15, r: 0.79, mount: (li) => mountCard(stage(li), { face: (face ??= hakataFace()) }).destroy },
+  { aria: "Amplified Anvil, ARC Raiders", smaller: true, spill: 1.4, r: 1.005, y: 0.006, mount: (li) => mountAnvil(stage(li)).destroy },
+  { aria: "Demon-Destroyer Sword, Black Clover", smaller: true, spill: 1.3, r: 1.06, y: -0.01, mount: (li) => mountSword(stage(li)).destroy },
 ];
 function stage(li) {
   const el = document.createElement("div");
@@ -288,7 +288,7 @@ function stage(li) {
 }
 function playWidget(item) {
   const li = document.createElement("li");
-  li.className = "widget widget--bare widget--play";
+  li.className = `widget widget--bare widget--play${item.smaller ? " widget--smaller" : ""}`;
   li.style.setProperty("--r", item.r ?? PLAY_H);
   li.style.setProperty("--spill", item.spill ?? 1);
   li.style.setProperty("--aspect", item.aspect ?? 1);

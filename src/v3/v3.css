@@ -164,6 +164,22 @@ html[data-bg="dark"] .bg-layer--dark {
   inset: 0;
   background: linear-gradient(var(--dir), transparent, var(--edge-wash));
 }
+/* Safari on iPhone shows the page under the status bar with its own blur,
+   unless a fixed bar along the top ends in one solid colour, which it then
+   carries up behind the clock. So the top fade finishes in the page's own
+   grey at its very top, and carries on above the screen in that grey. */
+.edge--top::after {
+  background: linear-gradient(to top, transparent, var(--edge-wash) 84%, var(--page));
+}
+.edge--top::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 160px;
+  background: var(--page);
+}
 
 .page {
   width: var(--col);
@@ -426,6 +442,14 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
      so PLAY needs more air between them than the desktop column */
   .stack--play {
     gap: calc(var(--col) * 0.32);
+  }
+  /* the biggest 3D pieces (keys, anvil, card, sword: widget--smaller) are a
+     bit smaller on a phone, slot and all */
+  .widget.widget--smaller {
+    height: calc(var(--col) * var(--r) * 0.85);
+  }
+  .widget--bare.widget--smaller .play-stage {
+    width: calc(100% * var(--spill) * 0.85);
   }
 }
 

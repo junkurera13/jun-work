@@ -1107,7 +1107,7 @@ export function mountKeys(stageEl, quipEl) {
 
 export function keysEntry() {
   const li = document.createElement("li");
-  li.className = "widget widget--bare widget--play widget--keys";
+  li.className = "widget widget--bare widget--play widget--keys widget--smaller";
   li.style.setProperty("--r", 0.574);
   li.style.setProperty("--spill", 1.62);
   li.style.setProperty("--aspect", 1.35);
