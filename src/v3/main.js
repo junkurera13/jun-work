@@ -445,8 +445,8 @@ const PLAY = [
     },
   },
   { aria: "Slate card, in Hakata-ori", spill: 1.55, aspect: 1.15, r: 0.79, mount: (li) => mountCard(stage(li), { face: (face ??= hakataFace()) }).destroy },
-  { aria: "Amplified Anvil, ARC Raiders", spill: 1.4, r: 1.06, mount: (li) => mountAnvil(stage(li)).destroy },
-  { aria: "Demon-Destroyer Sword, Black Clover", spill: 1.3, r: 1.07, y: -0.018, mount: (li) => mountSword(stage(li)).destroy },
+  { aria: "Amplified Anvil, ARC Raiders", spill: 1.4, r: 1.005, y: 0.006, mount: (li) => mountAnvil(stage(li)).destroy },
+  { aria: "Demon-Destroyer Sword, Black Clover", spill: 1.3, r: 1.06, y: -0.01, mount: (li) => mountSword(stage(li)).destroy },
 ];
 function stage(li) {
   const el = document.createElement("div");

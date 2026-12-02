@@ -1104,10 +1104,10 @@ export function mountKeys(stageEl, quipEl) {
 export function keysEntry() {
   const li = document.createElement("li");
   li.className = "widget widget--bare widget--play widget--keys";
-  li.style.setProperty("--r", 0.48);
+  li.style.setProperty("--r", 0.574);
   li.style.setProperty("--spill", 1.62);
   li.style.setProperty("--aspect", 1.35);
-  li.style.setProperty("--y", 0);
+  li.style.setProperty("--y", -0.05);
   li.setAttribute("aria-label", "Alt + F4 3D mechanical keys");
   const stageEl = document.createElement("div");
   stageEl.className = "play-stage";

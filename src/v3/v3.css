@@ -599,7 +599,7 @@ body::before {
 /* ---- Alt + F4 3D mechanical keys (keys.js) ---- */
 .keypad-quip {
   position: absolute;
-  bottom: -54px;
+  bottom: -26px;
   left: 50%;
   translate: -50% 4px;
   z-index: 2;
