@@ -1,4 +1,4 @@
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -47,14 +47,11 @@ const fmtHms = (s) => {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 };
 
-let audioCtx;
-
 function playDockTick(pitch = 1) {
   if (!soundOn()) return;
   try {
-    audioCtx ??= new AudioContext();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const ac = audioCtx;
+    const ac = getAudioContext();
+    if (!ac) return;
     const t = ac.currentTime;
     const osc = ac.createOscillator();
     osc.type = "sine";
@@ -169,7 +166,7 @@ function buildDictateFace() {
   const ctx = canvas.getContext("2d");
   const CW = 152;
   const CH = 88;
-  const dpr = Math.min(2, devicePixelRatio || 1);
+  const dpr = Math.min(innerWidth <= 760 ? 1.5 : 2, devicePixelRatio || 1);
   canvas.width = CW * dpr;
   canvas.height = CH * dpr;
   ctx.scale(dpr, dpr);

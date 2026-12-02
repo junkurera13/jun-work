@@ -49,6 +49,8 @@ let backdrop;
 let panel;
 let source; // the widget it grew out of
 let open = false;
+let activeCompact = false;
+let activePlain = false;
 let cleanup = null; // the opener's onClose, run once the panel is gone
 let running = []; // the animations under way, so a quick reopen can cut in
 
@@ -71,32 +73,41 @@ function build() {
   backdrop.addEventListener("click", closePanel);
   panel.querySelector(".panel-close").addEventListener("click", closePanel);
   addEventListener("keydown", (e) => e.key === "Escape" && open && closePanel());
+  const onResize = () => {
+    if (!open) return;
+    layout(activeCompact);
+    if (!activePlain) fitShape(panel);
+  };
+  addEventListener("resize", onResize);
+  visualViewport?.addEventListener("resize", onResize);
 }
 
 // where the panel settles: centred, landscape (16:10), and as large as
 // fits comfortably
 const ASPECT = 10 / 16;
 function layout(compact = false) {
+  const vw = innerWidth;
+  const vh = Math.round(visualViewport?.height ?? innerHeight);
   let w;
   let h;
   if (compact) {
-    w = Math.min(720, innerWidth - 28);
-    h = Math.min(innerHeight - 40, innerWidth <= 760 ? 620 : Math.round(w * 0.8));
+    w = Math.min(720, vw - (vw <= 760 ? 20 : 28));
+    h = Math.min(vh - (vw <= 760 ? 32 : 40), vw <= 760 ? 680 : Math.round(w * 0.8));
   } else {
-    w = Math.min(1400, innerWidth - 20);
-    if (innerWidth <= 760) {
-      h = Math.min(innerHeight - 36, Math.round(innerHeight * 0.86));
+    w = Math.min(1400, vw - (vw <= 760 ? 16 : 20));
+    if (vw <= 760) {
+      h = Math.min(vh - 28, Math.round(vh * 0.9));
     } else {
       h = w * ASPECT;
-      if (h > innerHeight * 0.94) {
-        h = innerHeight * 0.94;
+      if (h > vh * 0.94) {
+        h = vh * 0.94;
         w = h / ASPECT;
       }
     }
   }
   Object.assign(panel.style, {
-    left: `${(innerWidth - w) / 2}px`,
-    top: `${(innerHeight - h) / 2}px`,
+    left: `${(vw - w) / 2}px`,
+    top: `${(vh - h) / 2}px`,
     width: `${w}px`,
     height: `${h}px`,
   });
@@ -137,6 +148,8 @@ export function openPanel(from, { content = "", label = "", plain = false, compa
   stop();
   if (source && source !== from) sourceContents(true);
   open = true;
+  activeCompact = compact;
+  activePlain = plain;
   source = from;
   panel.hidden = backdrop.hidden = false;
   layout(compact);

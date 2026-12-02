@@ -2,15 +2,14 @@
 // switching which list (any element with data-list="<WORD>") is shown.
 // Used by the home page.
 
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
 // Retro blips, synthesised with Web Audio (no files). Browsers keep audio
 // locked until the first click or key press, so hover ticks start once the
 // visitor has interacted with the page.
 let ctx;
 const audio = () => {
-  ctx ??= new AudioContext();
-  if (ctx.state === "suspended") ctx.resume();
+  ctx = getAudioContext();
   return ctx;
 };
 addEventListener("pointerdown", audio, { once: true });

@@ -2,24 +2,27 @@
 // /Users/jun/gizmo/web/app/_oddbox/sounds.ts). Soft jelly-wobble sine tones
 // gated by the site-wide sound toggle in src/sound-setting.js.
 
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
 let ctx = null;
 let master = null;
 
 function audio() {
-  if (!ctx) {
-    ctx = new AudioContext();
+  const ac = getAudioContext();
+  if (!ac) return null;
+  if (ctx !== ac) {
+    ctx = ac;
     master = ctx.createGain();
     master.gain.value = 0.24;
     master.connect(ctx.destination);
   }
-  if (ctx.state === "suspended") ctx.resume();
   return { ctx, out: master };
 }
 
 function tone(freqs, dur, { gain = 1, wobble = 0 } = {}) {
-  const { ctx: ac, out } = audio();
+  const res = audio();
+  if (!res) return;
+  const { ctx: ac, out } = res;
   const t = ac.currentTime;
   const osc = ac.createOscillator();
   const env = ac.createGain();

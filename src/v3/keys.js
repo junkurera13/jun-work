@@ -5,7 +5,7 @@
 // 4mm vertical travel, raycast click + real Alt/F4 keyboard support, and
 // procedural thocky mechanical switch Web Audio.
 
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -36,8 +36,10 @@ function makeSoftClip(drive = 1.6) {
 }
 
 function getAudio() {
-  if (!ctx) {
-    ctx = new AudioContext();
+  const ac = getAudioContext();
+  if (!ac) return null;
+  if (ctx !== ac) {
+    ctx = ac;
     const sr = ctx.sampleRate;
 
     // Master warm soft-clipper so sharp mechanical transients stay punchy
@@ -100,7 +102,6 @@ function getAudio() {
     const nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nLen; i++) nd[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === "suspended") ctx.resume();
   return ctx;
 }
 
@@ -128,6 +129,7 @@ function strikeModes(ac, dest, t, modes, gainScale = 1) {
 function playKeyDown(pitch = 1, pan = 0, delay = 0) {
   if (!soundOn()) return;
   const ac = getAudio();
+  if (!ac) return;
   const t0 = ac.currentTime + delay;
   const p = pitch * (0.975 + Math.random() * 0.05);
   const vel = 0.92 + Math.random() * 0.16;
@@ -178,6 +180,7 @@ function playKeyDown(pitch = 1, pan = 0, delay = 0) {
 function playKeyUp(pitch = 1, pan = 0) {
   if (!soundOn()) return;
   const ac = getAudio();
+  if (!ac) return;
   const t0 = ac.currentTime;
   const p = pitch * (0.975 + Math.random() * 0.05);
   const vel = 0.85 + Math.random() * 0.2;
@@ -202,6 +205,7 @@ function playKeyUp(pitch = 1, pan = 0) {
 function playAltF4Chime() {
   if (!soundOn()) return;
   const ac = getAudio();
+  if (!ac) return;
   const t = ac.currentTime + 0.04;
   [659.25, 523.25, 392.0].forEach((freq, i) => {
     const start = t + i * 0.075;
@@ -525,7 +529,7 @@ async function buildScene() {
   ]);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(1.75, devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(innerWidth <= 760 ? 1.4 : 1.75, devicePixelRatio || 1));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.94;
   renderer.shadowMap.enabled = true;

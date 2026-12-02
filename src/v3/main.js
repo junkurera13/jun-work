@@ -43,7 +43,10 @@ const GIZMO_NUDGE = 0.021;
 // for crisp speaker holes and screen edges.
 // No spinning it round: on hover it leans a little toward the pointer.
 const GIZMO_TILT = { yaw: 0.22, pitch: 0.16 }; // radians, at the edges
-const gizmoPixelRatio = () => Math.min(2, (devicePixelRatio || 1) * 1.15);
+const gizmoPixelRatio = () => {
+  const dpr = devicePixelRatio || 1;
+  return innerWidth <= 760 ? Math.min(1.35, dpr) : Math.min(2, dpr * 1.15);
+};
 function gizmoWidget() {
   const li = document.createElement("li");
   li.className = "widget widget--bare";
@@ -311,14 +314,13 @@ const ABOUT_FULL = `
     <div class="panel-about-text">
       <p>Hi, I'm Jun, a generalist product designer.</p>
       <p>I grew up in a small town in Sri Lanka and now live in Seoul.</p>
-      <p>In 2023, I came to Seoul with just $240. I skipped classes and nearly got kicked out of uni to work at a pizzeria, all to fund ads for my dropshipping stores. That got me a role leading growth at a consumer app, which hit over a million downloads and seven figures a year. Along the way, I realised what I loved most was designing and building products.</p>
-      <p>Now I'm building <a href="https://oddware.xyz" target="_blank" rel="noopener">Oddware</a>, a product studio making oddly useful and delightful consumer technology.</p>
+      <p>In 2023, I came to Seoul with just $210. I skipped classes and nearly got kicked out of uni to work at a pizzeria, all to fund ads for my dropshipping stores. My 5th store took off and that introduced me to a role leading growth at a consumer app, which we grew to over a million downloads and seven figures a year. Along the way, I realized what I loved most was designing and building products.</p>
+      <p>Now I'm building <a href="https://oddware.xyz" target="_blank" rel="noopener">ODDWARE</a>, a product studio designing technology for a more playful, more human world.</p>
     </div>
     <nav class="panel-links" aria-label="Contact">
       <a class="glass-btn" href="mailto:parkjundk@gmail.com">Email</a>
       <a class="glass-btn" href="https://x.com/junpk13" target="_blank" rel="noopener">X</a>
       <a class="glass-btn" href="https://www.linkedin.com/in/junpk" target="_blank" rel="noopener">LinkedIn</a>
-      <a class="glass-btn" href="https://oddware.xyz" target="_blank" rel="noopener">Oddware</a>
     </nav>
   </div>`;
 
@@ -503,7 +505,7 @@ async function show(name) {
 }
 
 // warm up the woven card texture and bubble wrap sprites while idle so the first switch to PLAY is smooth
-(window.requestIdleCallback ?? ((f) => setTimeout(f, 400)))(() => {
+(window.requestIdleCallback ?? ((f) => setTimeout(f, innerWidth <= 760 ? 1600 : 400)))(() => {
   face ??= hakataFace();
   warmBubbleWrap();
 });

@@ -1,4 +1,4 @@
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -14,12 +14,8 @@ const XP_ERROR_ICON = `<svg class="we-err-icon" viewBox="0 0 32 32" aria-hidden=
   <path d="M10.2 10.2l10.6 10.6M20.8 10.2L10.2 20.8" stroke="#fff" stroke-width="3.6" stroke-linecap="square"/>
 </svg>`;
 
-let audioCtx;
-
 function getAudio() {
-  audioCtx ??= new AudioContext();
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
+  return getAudioContext();
 }
 
 function playErrorChord() {

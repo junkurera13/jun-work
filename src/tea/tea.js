@@ -53,7 +53,7 @@ async function build() {
 
   // ---- renderer, scene, camera ----
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(innerWidth <= 760 ? 1.5 : 2, devicePixelRatio || 1));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -891,10 +891,28 @@ async function build() {
     frameIt();
   }
   const ro = new ResizeObserver(resize);
+  let inView = true;
+  const io = new IntersectionObserver(
+    ([entry]) => {
+      inView = entry.isIntersecting;
+      if (inView && host && !raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      } else if (!inView && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    },
+    { rootMargin: "120px 0px" }
+  );
   let raf = 0;
   let last = 0;
   let shown = false;
   function frame(now) {
+    if (!inView || !host) {
+      raf = 0;
+      return;
+    }
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -928,12 +946,16 @@ async function build() {
       shown = false;
       host.append(canvas);
       ro.observe(host);
+      io.observe(host);
+      inView = true;
       resize();
       last = performance.now();
       raf = requestAnimationFrame(frame);
       return () => {
         cancelAnimationFrame(raf);
+        raf = 0;
         ro.disconnect();
+        io.disconnect();
         canvas.remove();
         if (host === el) host = null;
       };

@@ -1,4 +1,4 @@
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -71,13 +71,10 @@ function smoothstep(e0, e1, x) {
   return t * t * (3 - 2 * t);
 }
 
-let audioCtx;
 let noiseBuf;
 
 function getAudio() {
-  audioCtx ??= new AudioContext();
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
+  return getAudioContext();
 }
 
 function getNoise(ac) {
@@ -219,8 +216,8 @@ function playRefillTick(step = 0) {
 function makeUnpoppedSprite(variant, dpr) {
   const pad = 6;
   const logical = Math.ceil((BUBBLE_R + pad) * 2);
-  const w = logical * dpr;
-  const h = logical * dpr;
+  const w = Math.round(logical * dpr);
+  const h = Math.round(logical * dpr);
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -354,8 +351,8 @@ function makeUnpoppedSprite(variant, dpr) {
 function makePoppedSprite(variant, dpr) {
   const pad = 6;
   const logical = Math.ceil((BUBBLE_R + pad) * 2);
-  const w = logical * dpr;
-  const h = logical * dpr;
+  const w = Math.round(logical * dpr);
+  const h = Math.round(logical * dpr);
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -478,8 +475,8 @@ function makePoppedSprite(variant, dpr) {
 // Pre-render the clear translucent polyethylene sheet backing (soft continuous LDPE film, no hard ruled lines)
 function makeSheetBase(dpr) {
   const c = document.createElement("canvas");
-  c.width = CANVAS_W * dpr;
-  c.height = CANVAS_H * dpr;
+  c.width = Math.round(CANVAS_W * dpr);
+  c.height = Math.round(CANVAS_H * dpr);
   const g = c.getContext("2d");
   g.scale(dpr, dpr);
 
@@ -559,9 +556,10 @@ function getPoppedSprite(assets, idx) {
   return (assets.poppedSprites[idx] ??= makePoppedSprite(idx, assets.dpr));
 }
 
+const bubbleDpr = () => Math.min(innerWidth <= 760 ? 1.5 : 2, devicePixelRatio || 1);
+
 export function warmBubbleWrap() {
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  getBubbleAssets(dpr);
+  getBubbleAssets(bubbleDpr());
 }
 
 export function mountBubbleWrap(stageEl) {
@@ -571,9 +569,9 @@ export function mountBubbleWrap(stageEl) {
   canvas.setAttribute("aria-label", "Interactive bubble wrap sheet. Press or drag across bubbles to pop");
   stageEl.append(canvas);
 
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  canvas.width = CANVAS_W * dpr;
-  canvas.height = CANVAS_H * dpr;
+  const dpr = bubbleDpr();
+  canvas.width = Math.round(CANVAS_W * dpr);
+  canvas.height = Math.round(CANVAS_H * dpr);
   const ctx = canvas.getContext("2d");
 
   const assets = getBubbleAssets(dpr);

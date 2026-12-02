@@ -3,17 +3,14 @@
 // pink PTT bar, volume rocker, select button, and power toggle.
 // Follows the site-wide sound switch in src/sound-setting.js.
 
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
-let ctx;
 let chimeBuf = null;
 let chimeLoading = null;
 let noiseBuf = null;
 
 function audio() {
-  ctx ??= new AudioContext();
-  if (ctx.state === "suspended") ctx.resume();
-  return ctx;
+  return getAudioContext();
 }
 
 function getNoise(ac) {
@@ -29,14 +26,20 @@ function getNoise(ac) {
 /** Preload and decode the real Gizmo 1 boot chime (/gizmo/boot.wav). */
 export function preloadBootChime() {
   if (chimeBuf || chimeLoading) return chimeLoading ?? Promise.resolve(chimeBuf);
+  const ac = audio();
+  if (!ac) return Promise.resolve(null);
   chimeLoading = fetch("/gizmo/boot.wav")
     .then((r) => (r.ok ? r.arrayBuffer() : null))
-    .then((ab) => (ab ? audio().decodeAudioData(ab) : null))
+    .then((ab) => (ab ? ac.decodeAudioData(ab) : null))
     .then((buf) => {
       chimeBuf = buf;
+      if (!buf) chimeLoading = null;
       return buf;
     })
-    .catch(() => null);
+    .catch(() => {
+      chimeLoading = null;
+      return null;
+    });
   return chimeLoading;
 }
 
@@ -44,8 +47,12 @@ export function preloadBootChime() {
 export async function playBootChime(volumeStep = 8) {
   if (!soundOn() || volumeStep <= 0) return;
   const ac = audio();
+  if (!ac) return;
   const buf = chimeBuf ?? (await preloadBootChime());
   if (!buf || !soundOn()) return;
+  if (ac.state !== "running") {
+    try { await ac.resume(); } catch {}
+  }
   const src = ac.createBufferSource();
   src.buffer = buf;
   const g = ac.createGain();
@@ -58,6 +65,7 @@ export async function playBootChime(volumeStep = 8) {
 export function playButtonClick(kind = "select", volumeStep = 8) {
   if (!soundOn()) return;
   const ac = audio();
+  if (!ac) return;
   const t = ac.currentTime;
   const vol = Math.max(0.25, volumeStep / 10);
 

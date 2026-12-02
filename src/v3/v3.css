@@ -187,6 +187,7 @@ html[data-bg="dark"] .bg-layer--dark {
   margin-top: 4px;
 }
 .note-dot {
+  position: relative;
   display: block;
   width: 24px;
   height: 24px;
@@ -197,7 +198,13 @@ html[data-bg="dark"] .bg-layer--dark {
   background: #111;
   box-shadow: inset 0 0 0 0 transparent;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 180ms var(--ease-out), background-color 320ms var(--ease-out), box-shadow 320ms var(--ease-out);
+}
+.note-dot::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
 }
 html[data-bg="grid"] .note-dot {
   background:
@@ -252,6 +259,7 @@ html[data-bg="dark"] .note-dot {
 /* cards that open the panel (main.js: opens) */
 .widget--opens {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* the bulge overlay (main.js): under the widget's own content */
@@ -311,6 +319,7 @@ html[data-bg="dark"] .note-dot {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color 160ms ease, scale 160ms ease;
 }
 .glass-btn:hover {
@@ -357,6 +366,7 @@ html[data-bg="dark"] .note-dot {
   font-size: 11px;
   letter-spacing: 0.04em;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: background-color 180ms ease, transform 120ms var(--ease-out);
 }
 .tab[aria-selected="true"] {
@@ -388,15 +398,55 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   }
 }
 
-/* no room beside the stack on narrow screens: the note sits above it */
+/* no room beside the stack on narrow screens: compact top header bar +
+   lighter edge blur for smooth mobile scrolling */
 @media (max-width: 860px) {
   .note {
-    top: 24px;
-    right: auto;
-    left: calc(50% - var(--col) / 2 + 6px);
+    top: calc(14px + env(safe-area-inset-top));
+    left: calc(50% - var(--col) / 2);
+    right: calc(50% - var(--col) / 2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 9.5px;
+    line-height: 1.25;
+  }
+  .note span:nth-child(1),
+  .note span:nth-child(2) {
+    padding-left: 0;
+  }
+  .note span:nth-child(3) {
+    margin-top: 2px;
+  }
+  .note-dot {
+    margin: 0;
+    flex: none;
+  }
+  .edge--top {
+    height: calc(82px + env(safe-area-inset-top));
+  }
+  .edge--bottom {
+    height: calc(86px + env(safe-area-inset-bottom));
+  }
+  .edge i:nth-child(1),
+  .edge i:nth-child(2) {
+    display: none;
+  }
+  .edge i:nth-child(3) {
+    --b: 8px;
+    -webkit-mask-image: linear-gradient(var(--dir), transparent 20%, #000 72%);
+    mask-image: linear-gradient(var(--dir), transparent 20%, #000 72%);
+  }
+  .tabs {
+    bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .tab {
+    height: 36px;
+    padding: 0 18px;
   }
   .stack {
-    padding-top: 112px;
+    gap: 28px;
+    padding: calc(88px + env(safe-area-inset-top)) 0 calc(96px + env(safe-area-inset-bottom));
   }
 }
 
@@ -758,7 +808,7 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   width: min(calc(var(--col) * var(--spill)), calc(100vw - 12px));
 }
 .widget--bare.widget--heat-dots .play-stage {
-  width: min(calc(var(--col) * var(--spill)), calc(100vw + 68px));
+  width: min(calc(var(--col) * var(--spill)), calc(100vw - 8px));
 }
 
 .widget--bare.widget--dock {
@@ -2029,6 +2079,8 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   position: fixed;
   inset: 0;
   z-index: 10;
+  touch-action: none;
+  overscroll-behavior: none;
   /* a plain dim, not a blur: blurring the whole page every frame of the
      fade is what made it stutter */
   background: var(--backdrop);
@@ -2046,6 +2098,7 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   box-sizing: border-box;
   background: linear-gradient(180deg, #9c9c9c, #b8b8b8);
   color: #fff;
+  overscroll-behavior: contain;
   will-change: transform, opacity;
 }
 .panel:focus {
@@ -2072,6 +2125,7 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   background: rgb(255 255 255 / 0.2);
   color: #fff;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: scale 160ms ease, background-color 160ms ease;
 }
 .panel-close:hover {
@@ -2172,6 +2226,8 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
   max-width: 100%;
   max-height: 100%;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   scrollbar-width: none;
   font-size: clamp(13.5px, 2.15cqw, 15.5px);
   line-height: 1.58;
@@ -2455,6 +2511,7 @@ a.panel-title-meta:focus-visible {
   width: 100%;
   height: 100%;
   min-height: 0;
+  touch-action: none;
 }
 .wp-gizmo-device .gizmo-canvas {
   position: absolute;
@@ -2913,12 +2970,45 @@ a.panel-title-meta:focus-visible {
 }
 
 @media (max-width: 780px) {
+  .panel {
+    --pad-y: 22px;
+    --pad-x: 20px;
+    --close: 36px;
+  }
+  .panel-close {
+    top: var(--pad-y);
+    right: var(--pad-x);
+  }
+  .panel--compact {
+    --pad-y: 26px;
+    --pad-x: 24px;
+    --close: 36px;
+  }
+  .panel-about {
+    gap: 14px;
+  }
+  .panel-about-text {
+    font-size: 13px;
+    line-height: 1.52;
+  }
+  .panel-about-text p {
+    margin-bottom: 0.72em;
+  }
+  .wp-project {
+    padding: var(--pad-y) var(--pad-x);
+    gap: 14px;
+  }
+  .wp-head {
+    padding-right: calc(var(--close) + 12px);
+  }
   .wp-grid {
     display: flex;
     flex-direction: column;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     scrollbar-width: none;
-    padding-bottom: 12px;
+    padding-bottom: 28px;
   }
   .wp-grid::-webkit-scrollbar {
     display: none;

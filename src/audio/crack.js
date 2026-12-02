@@ -3,6 +3,8 @@
 // a sharp brittle transient, the woody "tock" of the shell, a short spray of
 // micro-crackles as the fracture runs, and a soft creamy undertone.
 
+import { getAudioContext } from "../sound-setting.js";
+
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export class CrackAudio {
@@ -13,13 +15,9 @@ export class CrackAudio {
   }
 
   ensure() {
-    if (this.ctx) {
-      if (this.ctx.state === "suspended") this.ctx.resume();
-      return this.ctx;
-    }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    const ctx = new AC({ latencyHint: "interactive" });
+    const ctx = getAudioContext();
+    if (!ctx) return null;
+    if (this.ctx === ctx) return ctx;
     this.ctx = ctx;
 
     this.master = ctx.createGain();

@@ -3,17 +3,14 @@
 // chest thump, thick broadband gunpowder bark, procedural stereo outdoor tail,
 // and machined steel hammer/cylinder recock). Follows src/sound-setting.js.
 
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
-let ctx;
 let bus;
 let whiteBuf;
 let pinkBuf;
 
 function audio() {
-  ctx ??= new AudioContext();
-  if (ctx.state === "suspended") ctx.resume();
-  return ctx;
+  return getAudioContext();
 }
 
 // Asymmetric warm soft-clipper: thickens transients and adds punchy low-mid

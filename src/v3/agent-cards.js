@@ -1,4 +1,4 @@
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -78,13 +78,10 @@ function projectVelocity(v, decel = 0.992) {
   return ((v / 1000) * decel) / (1 - decel);
 }
 
-let audioCtx;
 let noiseBuf;
 
 function getAudio() {
-  audioCtx ??= new AudioContext();
-  if (audioCtx.state === "suspended") audioCtx.resume();
-  return audioCtx;
+  return getAudioContext();
 }
 
 function playCardFlip(speed = 1) {

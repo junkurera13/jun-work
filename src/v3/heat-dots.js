@@ -1,4 +1,4 @@
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -89,15 +89,13 @@ const LUTS = Object.fromEntries(PALETTE_NAMES.map((name) => [name, buildLut(PALE
 const GREY_A = new Uint8ClampedArray(256);
 for (let i = 0; i < 256; i++) GREY_A[i] = 255 * clamp((i - 70) / 45, 0, 1);
 
-let audioCtx;
 let noiseBuf;
 
 function playWhisk() {
   if (!soundOn()) return;
   try {
-    audioCtx ??= new AudioContext();
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    const ac = audioCtx;
+    const ac = getAudioContext();
+    if (!ac) return;
     const t = ac.currentTime;
     if (!noiseBuf || noiseBuf.sampleRate !== ac.sampleRate) {
       const len = Math.floor(ac.sampleRate * 0.22);
@@ -188,7 +186,7 @@ export function mountHeatDots(stageEl) {
   };
 
   function build() {
-    const r = Math.min(2, devicePixelRatio || 1);
+    const r = Math.min(innerWidth <= 760 ? 1.5 : 2, devicePixelRatio || 1);
     s.ratio = r;
     const w = Math.round(W * r);
     const h = Math.round(H * r);

@@ -3,15 +3,12 @@
 // plus delicate metallic ratchet detents for the knurled side rotary wheel.
 // Honors the global sound switch in src/sound-setting.js.
 
-import { soundOn } from "../sound-setting.js";
+import { getAudioContext, soundOn } from "../sound-setting.js";
 
-let ctx = null;
 let noiseBuf = null;
 
 function getCtx() {
-  ctx ??= new AudioContext();
-  if (ctx.state === "suspended") ctx.resume();
-  return ctx;
+  return getAudioContext();
 }
 
 function getNoise(ac) {
