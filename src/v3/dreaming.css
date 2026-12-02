@@ -1,0 +1,110 @@
+/* The Dreaming widget (tile.ts + glow.ts).
+   A black face with the glow filling it; the words sit on top in white.
+   Everything is in em: set font-size on .dreaming to scale the whole face
+   (16px = a Home tile). */
+
+.dreaming {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  font-size: 16px;
+  background: #000;
+  color: #fff;
+  letter-spacing: -0.012em;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.dreaming-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* a quiet scrim under each line of words, so they read over the brightest frames */
+.dreaming::before,
+.dreaming::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.dreaming::before {
+  top: 0;
+  height: 26%;
+  background: linear-gradient(rgb(0 0 0 / 0.42), transparent);
+}
+.dreaming::after {
+  bottom: 0;
+  height: 42%;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.62));
+}
+
+.dreaming-top {
+  position: absolute;
+  top: 1em;
+  left: 1em;
+  right: 1em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 1.375em;
+}
+
+.dreaming-name {
+  font-size: 0.84375em;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.92);
+}
+
+.dreaming-say {
+  position: absolute;
+  left: 1em;
+  right: 1em;
+  bottom: 0.95em;
+}
+
+.dreaming-line,
+.dreaming-meta {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dreaming-line {
+  font-size: 0.90625em;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #fff;
+}
+
+.dreaming-meta {
+  margin-top: 0.2em;
+  font-size: 0.78125em;
+  font-weight: 500;
+  line-height: 1.25;
+  color: rgb(255 255 255 / 0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+.dreaming.is-swapping .dreaming-line { animation: dreaming-swap 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dreaming.is-swapping .dreaming-meta { animation: dreaming-swap 0.9s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@keyframes dreaming-swap {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(0.25em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dreaming.is-swapping .dreaming-line,
+  .dreaming.is-swapping .dreaming-meta { animation: none; }
+}

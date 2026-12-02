@@ -7,6 +7,7 @@
 import fragSrc from "./gizmo.frag.glsl?raw";
 import { GizmoScreen } from "./screen.js";
 import { playButtonClick } from "./sound.js";
+import { soundOn } from "../sound-setting.js";
 
 const VERT = `#version 300 es
 layout(location = 0) in vec2 aPos;
@@ -75,8 +76,9 @@ const HIT_ZONES = [
  * controls, which buttons respond (ids from HIT_ZONES; all by default);
  * onDeviceClick, called on a click (no drag) on the device but not on a
  * button, with the pointer event.
+ * show, a video's URL to play on the screen once he's on.
  */
-export function mountGizmo(host, { fill = FILL, pixelRatio, tilt, controls, onDeviceClick } = {}) {
+export function mountGizmo(host, { fill = FILL, pixelRatio, tilt, controls, onDeviceClick, show } = {}) {
   const zones = controls ? HIT_ZONES.filter((z) => controls.includes(z.id)) : HIT_ZONES;
   if (reduceMotion) tilt &&= { yaw: 0, pitch: 0 };
   const canvas = document.createElement("canvas");
@@ -128,6 +130,17 @@ export function mountGizmo(host, { fill = FILL, pixelRatio, tilt, controls, onDe
 
   // Live OLED screen texture bound to unit 0
   const screen = new GizmoScreen();
+  let showVideo = null;
+  if (show) {
+    showVideo = document.createElement("video");
+    Object.assign(showVideo, { src: show, muted: !soundOn(), volume: 0.86, loop: false, playsInline: true, preload: "auto" });
+    screen.setShow(showVideo);
+  }
+  const syncShowMuted = () => {
+    if (showVideo) showVideo.muted = !soundOn();
+  };
+  if (showVideo) addEventListener("soundchange", syncShowMuted);
+
   const screenTex = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, screenTex);
@@ -160,6 +173,8 @@ export function mountGizmo(host, { fill = FILL, pixelRatio, tilt, controls, onDe
   let pttPress = 0;
   let pttPulseUntil = 0;
   let pttHoldTimer = 0;
+  let autoPressTimer = 0;
+  const PTT_TAP_MS = 240;
   let pttHoldingListen = false;
   let upPress = 0;
   let downPress = 0;
@@ -397,7 +412,7 @@ export function mountGizmo(host, { fill = FILL, pixelRatio, tilt, controls, onDe
 
     // Smooth physical button travel springs
     const bk = Math.min(1, dt * 22);
-    const pttT = pttHeld || now < pttPulseUntil ? 1 : 0;
+    const pttT = pttHeld || screen.isAutoListening() || now < pttPulseUntil ? 1 : 0;
     const upT = now < upPulseUntil ? 1 : 0;
     const downT = now < downPulseUntil ? 1 : 0;
     const selT = now < selectPulseUntil ? 1 : 0;
@@ -494,12 +509,21 @@ export function mountGizmo(host, { fill = FILL, pixelRatio, tilt, controls, onDe
   raf = requestAnimationFrame(frame);
 
   return {
+    // like a real tap of the pink PTT: it sinks in, and the device switches
+    // on as it comes back up
     powerOn: () => {
-      selectPulseUntil = performance.now() + 160;
-      screen.powerOn(performance.now());
+      if (screen.isPoweredOn()) return;
+      clearTimeout(autoPressTimer);
+      pttPulseUntil = performance.now() + PTT_TAP_MS;
+      needsRender = true;
+      autoPressTimer = setTimeout(() => {
+        if (!destroyed) screen.powerOn(performance.now());
+      }, PTT_TAP_MS);
     },
     powerOff: () => {
-      selectPulseUntil = performance.now() + 160;
+      clearTimeout(autoPressTimer);
+      pttPulseUntil = performance.now() + PTT_TAP_MS;
+      needsRender = true;
       screen.powerOff(performance.now());
     },
     togglePower: () => {
@@ -510,7 +534,15 @@ export function mountGizmo(host, { fill = FILL, pixelRatio, tilt, controls, onDe
     onStateChange: (fn) => screen.onChange(fn),
     destroy() {
       destroyed = true;
+      clearTimeout(autoPressTimer);
       clearTimeout(pttHoldTimer);
+      if (showVideo) {
+        showVideo.pause();
+        showVideo.removeAttribute("src");
+        showVideo.load();
+      }
+      removeEventListener("soundchange", syncShowMuted);
+      screen.destroy?.();
       cancelAnimationFrame(raf);
       io.disconnect();
       host.removeEventListener("pointerdown", onDown);

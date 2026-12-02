@@ -82,10 +82,9 @@ function slateWidget() {
   li.className = "widget widget--slate";
   li.style.setProperty("--r", 0.92);
   li.setAttribute("aria-label", "Slate");
-  // the wordmark, centred, with the line from Slate's landing page under it
+  // the wordmark, centred
   li.innerHTML = `<div class="slate-intro">
     <span class="slate-card-wordmark" role="img" aria-label="Slate"></span>
-    <p class="slate-line">A personal agent that does the work by becoming the interface.</p>
   </div>`;
   opens(li, { content: SLATE_PANEL, label: "Slate" }, (body) => mountSlatePanel(body));
   return li;
@@ -361,7 +360,7 @@ function buildEntries(name) {
     const [choc, card, anvil, sword] = playItems;
     // Mixed up so 3D pieces and flat toys take turns. The about card stays
     // fourth, where it sits when switching over from WORK.
-    const entries = [keysEntry(), anvil, heatDotsEntry(), sharedAbout, widgetDockEntry(), choc, winErrorEntry(), pluckBarEntry(), card, bubbleWrapEntry(), omuriceEntry(), sword, agentCardsEntry()];
+    const entries = [keysEntry(), anvil, heatDotsEntry(), sharedAbout, bubbleWrapEntry(), choc, winErrorEntry(), pluckBarEntry(), card, widgetDockEntry(), omuriceEntry(), sword, agentCardsEntry()];
     return entries.map((e) => (e.li ? e : { li: e }));
   }
   return [

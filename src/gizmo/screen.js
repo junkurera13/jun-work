@@ -8,6 +8,7 @@
 //   - Listening: holding the pink button makes Gizmo cup his ear on the hill
 
 import { playBootChime, playButtonClick, preloadBootChime } from "./sound.js";
+import { Puppet } from "./rig/puppet.ts";
 
 const W = 480;
 const H = 400;
@@ -18,6 +19,11 @@ export const BOOT_PERIOD_MS = 125;
 export const BOOT_CHIME_AT_MS = 2875;
 const BOOT_MIN_MS = 5050;
 
+// After boot, a show never starts straight away: home first, then the pink
+// button presses itself in while Gizmo listens for two seconds.
+const SHOW_INTRO_HOME_MS = 700;
+const SHOW_INTRO_LISTEN_MS = 2000;
+
 // Smooth 4-stage blink sequence from web/app/app/gizmo-character.tsx
 // RGBA gizmo-sheet.webp layout (4x3, 360x360 cells):
 //   0=open, 1=lid-1, 2=lid-2, 3=lid-3, 4=shut
@@ -27,6 +33,10 @@ export const BLINK_STEPS = [
 ];
 export const LISTEN_SLOTS = [5, 6, 7, 8, 9, 10, 11, 11, 11, 11, 11, 11, 11, 11, 10, 9, 10, 11, 11, 11];
 export const ACTION_PERIOD_MS = 130;
+
+// His full vector rig has real poses. On the home screen he mostly stands,
+// then now and then does one clear little performance before settling again.
+const HOME_POSES = ["point", "wave", "think", "lookout", "proud", "shrug"];
 
 const BOOT_CELL_W = 480;
 const BOOT_CELL_H = 360;
@@ -177,6 +187,26 @@ export class GizmoScreen {
     this.charSheet = null;
     this.listeners = new Set();
 
+    // The home-screen Gizmo is the real vector rig, drawn on a small transparent
+    // canvas and composited onto his hill. measure() normally uses layout size;
+    // this canvas is offscreen, so give it its fixed backing size instead.
+    this.rigCanvas = document.createElement("canvas");
+    this.rigCanvas.width = 360;
+    this.rigCanvas.height = 360;
+    this.rig = new Puppet(this.rigCanvas, "home");
+    // Wider than his standing frame, with the same vertical scale, so outstretched
+    // hands and fingers stay inside the canvas instead of clipping at the edge.
+    this.rig.setView(-93, 29.9, 1450, 1231.7);
+    this.rig.measure = () => ({ width: 360, height: 360 });
+    this.rig.set("stand");
+    this.nextHomePoseAt = 0;
+    this.homePoseIndex = 0;
+    // a show (a video) to play on the screen once he's on (setShow)
+    this.show = null;
+    this.showIntro = false;
+    this.showEnded = false;
+    this.introPhase = "done";
+
     loadImg("/gizmo/boot-sheet.webp").then((img) => {
       this.bootSheet = img;
       this.dirty = true;
@@ -187,6 +217,13 @@ export class GizmoScreen {
     });
 
     this.clearBlack();
+  }
+
+  /** Plays video on the screen whenever he's on and not listening, from the start each time he's switched on. */
+  setShow(video) {
+    this.show = video;
+    this.showEnded = false;
+    this.dirty = true;
   }
 
   onChange(fn) {
@@ -200,6 +237,11 @@ export class GizmoScreen {
 
   isPoweredOn() {
     return this.state !== "off" && this.state !== "shutdown";
+  }
+
+  /** True only while the power-on show intro is holding the pink button in. */
+  isAutoListening() {
+    return this.showIntro && this.state === "listening";
   }
 
   getBacklight(now) {
@@ -223,6 +265,10 @@ export class GizmoScreen {
     this.state = "boot";
     this.stateSince = now;
     this.bootChiming = false;
+    this.showIntro = Boolean(this.show);
+    this.showEnded = false;
+    this.introPhase = this.show ? "home" : "done";
+    if (this.show) this.show.currentTime = 0;
     this.nextBlinkAt = now + BOOT_MIN_MS + 1800;
     this.dirty = true;
     this.lastRenderKey = "";
@@ -232,6 +278,10 @@ export class GizmoScreen {
   powerOff(now = performance.now()) {
     if (this.state === "off" || this.state === "shutdown") return;
     playButtonClick("powerOff", this.volumeStep);
+    this.show?.pause();
+    this.rig?.stop();
+    this.showIntro = false;
+    this.introPhase = "done";
     this.state = "shutdown";
     this.stateSince = now;
     this.dirty = true;
@@ -245,6 +295,9 @@ export class GizmoScreen {
   }
 
   pttDown(now = performance.now()) {
+    // A real press takes over from the automatic show intro.
+    this.showIntro = false;
+    this.introPhase = "done";
     if (this.state === "off" || this.state === "shutdown") {
       this.powerOn(now);
       return;
@@ -283,6 +336,22 @@ export class GizmoScreen {
       if (bt >= at) frame = f;
     }
     return frame;
+  }
+
+  updateHomePose(now) {
+    if (!this.rig || now < this.nextHomePoseAt) return;
+    if (this.rig.pose === "stand") {
+      const pose = HOME_POSES[this.homePoseIndex++ % HOME_POSES.length];
+      this.rig.go(pose);
+      this.nextHomePoseAt = now + 2100 + Math.random() * 700;
+    } else {
+      this.rig.go("stand");
+      this.nextHomePoseAt = now + 3200 + Math.random() * 2400;
+    }
+  }
+
+  destroy() {
+    this.rig?.stop();
   }
 
   /** Advance state machine & redraw canvas cleanly. Returns true when texture changed. */
@@ -326,6 +395,9 @@ export class GizmoScreen {
         this.state = "idle";
         this.stateSince = now;
         this.nextBlinkAt = now + 2000;
+        this.rig.set("stand");
+        this.rig.run();
+        this.nextHomePoseAt = now + 2800;
         this.lastRenderKey = "";
         this.dirty = true;
         this.emit();
@@ -341,6 +413,62 @@ export class GizmoScreen {
       return true;
     }
 
+    // With a show waiting, home gets a beat first; then the pink button
+    // presses in, Gizmo listens, and only then the show starts.
+    if (this.showIntro) {
+      if (this.state === "idle" && this.introPhase === "home" && elapsed >= SHOW_INTRO_HOME_MS) {
+        playButtonClick("pttDown", this.volumeStep);
+        this.state = "listening";
+        this.stateSince = now;
+        this.introPhase = "listen";
+        this.dirty = true;
+        this.emit();
+        return this.update(now);
+      }
+      if (this.state === "listening" && this.introPhase === "listen" && elapsed >= SHOW_INTRO_LISTEN_MS) {
+        playButtonClick("pttUp", this.volumeStep);
+        this.state = "idle";
+        this.stateSince = now;
+        this.showIntro = false;
+        this.introPhase = "done";
+        this.dirty = true;
+        this.emit();
+        return this.update(now);
+      }
+    }
+
+    // A show on: it plays while he's idle (holding the talk button still
+    // shows him listening, and the show carries on once it's let go). It
+    // doesn't loop: when it's done, he's simply home again.
+    const show = this.show;
+    if (show?.ended && !this.showEnded) {
+      this.showEnded = true;
+      this.dirty = true;
+    }
+    if (show && !this.showIntro && !this.showEnded) {
+      if (this.state === "idle") {
+        if (show.paused) {
+          show.play().catch(() => {
+            // If sound autoplay is still locked, keep the show moving silently;
+            // the next sound toggle or power-on tries with sound again.
+            if (!show.muted) {
+              show.muted = true;
+              show.play().catch(() => {});
+            }
+          });
+        }
+        if (show.readyState >= 2) {
+          if (!this.dirty && now - this.lastAnimDraw < 33) return false;
+          this.lastAnimDraw = now;
+          this.dirty = false;
+          this.ctx.drawImage(show, 0, 0, W, H);
+          return true;
+        }
+      } else if (!show.paused) {
+        show.pause();
+      }
+    }
+
     // Home / Listening on Gizmo's drawn sky & hill world:
     // throttle gently to ~30fps for smooth breathing & drifting clouds without wasted uploads
     if (!this.dirty && now - this.lastAnimDraw < 33) return false;
@@ -349,6 +477,7 @@ export class GizmoScreen {
 
     let charFrame = 0;
     if (this.state === "idle") {
+      this.updateHomePose(now);
       charFrame = this.currentBlinkFrame(now);
     } else if (this.state === "listening") {
       const slot = Math.min(LISTEN_SLOTS.length - 1, Math.floor(elapsed / ACTION_PERIOD_MS));
@@ -405,10 +534,10 @@ export class GizmoScreen {
     ctx.restore();
 
     // 3. Gizmo standing right on the crest of his hill (matching screen.css: height ~56%, feet on hill!)
-    const breathe = 0.5 - 0.5 * Math.cos((now / 3800) * Math.PI * 2); // smooth 3.8s cycle
+    const breathe = 0.5 - 0.5 * Math.cos((now / 3800) * Math.PI * 2); // smooth 3.8s shadow cycle
     const size = Math.round(H * 0.58);
     const feetY = Math.round(H * 0.805);
-    const bobY = -breathe * 4.5;
+    // He stays planted on the hill; only the shadow breathes.
 
     // Soft elliptical ground shadow right under his feet on the lime hill (gz-shadow)
     const shW = size * 0.30 * (1 - breathe * 0.05);
@@ -425,12 +554,14 @@ export class GizmoScreen {
     ctx.fill();
     ctx.restore();
 
-    // Transparent hot-pink Gizmo sprite
-    if (this.charSheet) {
+    const dx = Math.round((W - size) / 2);
+    const dy = Math.round(feetY - size * 0.96);
+    if (this.state === "idle") {
+      ctx.drawImage(this.rigCanvas, dx, dy, size, size);
+    } else if (this.charSheet) {
+      // Listening still uses the original cupped-ear sprite action.
       const c = charIndex % CHAR_COLS;
       const r = Math.floor(charIndex / CHAR_COLS);
-      const dx = Math.round((W - size) / 2);
-      const dy = Math.round(feetY - size * 0.96 + bobY);
       ctx.drawImage(this.charSheet, c * CHAR_CELL, r * CHAR_CELL, CHAR_CELL, CHAR_CELL, dx, dy, size, size);
     }
 
