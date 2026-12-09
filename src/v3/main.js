@@ -395,8 +395,8 @@ function buildEntries(name) {
     { li: gizmoWidget(), mount: (li) => mountGizmo(stage(li), { fill: GIZMO_FILL, pixelRatio: gizmoPixelRatio(), tilt: GIZMO_TILT, controls: ["ptt"], onDeviceClick: () => openProject(li) }).destroy },
     { li: sharedAbout },
     { li: oddboxWidget() },
-    { li: slateWidget() },
     { li: castWidget() },
+    { li: slateWidget() },
   ];
 }
 
@@ -918,8 +918,9 @@ function openProject(li) {
 
 // The page scrolled down to y, slowly enough to watch the cards gather into
 // tiles and the project's page rise in (the browser's smooth scroll is far
-// quicker, and can't be slowed): eased in and out. A wheel, touch or key on
-// the way lets go of it, leaving the page where it is.
+// quicker, and can't be slowed): eased in and out. Scrolling on the way (a
+// wheel, a finger dragging, a key) lets go of it, leaving the page where it
+// is; a click or tap doesn't (one more on a card stopped it half-shrunk).
 const GLIDE_MS = 2600;
 let glide = 0;
 function glideTo(y) {
@@ -929,9 +930,9 @@ function glideTo(y) {
   const start = performance.now();
   const stop = () => {
     cancelAnimationFrame(glide);
-    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) removeEventListener(type, stop, true);
+    for (const type of ["wheel", "touchmove", "keydown"]) removeEventListener(type, stop, true);
   };
-  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, stop, { capture: true, passive: true });
+  for (const type of ["wheel", "touchmove", "keydown"]) addEventListener(type, stop, { capture: true, passive: true });
   const step = (now) => {
     const t = Math.min(1, (now - start) / GLIDE_MS);
     // a gentle ease in and out (a sine's: an even pace through the middle,
