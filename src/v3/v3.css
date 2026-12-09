@@ -273,6 +273,10 @@ html[data-bg="dark"] .note-dot {
 
 /* the layout button, beside the dot: three bars that lie down the way the
    list runs, stacked for the column and stood up side by side for the row */
+/* the layout button is set aside for now: WORK is the row */
+.note-layout {
+  display: none !important;
+}
 .note-layout {
   position: relative;
   display: flex;
@@ -360,8 +364,356 @@ html[data-layout="row"] .stack {
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  /* the side fades lift as WORK's cards shrink into tiles (--shrink, main.js) */
+  --fade: calc(8% * (1 - var(--shrink, 0)));
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+/* while the cards are tiles (or on their way), the row holds still */
+html[data-layout="row"] .stack.is-shrinking {
+  overflow-x: hidden;
+}
+/* WORK is a page in the row: scrolling down it shrinks the cards into tiles
+   under the note (main.js: updateShrink). This is the room to scroll. */
+html[data-layout="row"][data-tab="work"] body {
+  min-height: calc(100dvh + 70dvh + var(--work-extra, 0px));
+}
+/* as tiles, the row's screen-wide frame lets clicks through to the page
+   under it; only the tiles take them */
+html[data-layout="row"] .stack.is-tiles,
+html[data-layout="row"] .stack.is-shrinking > li:not(.is-tile) {
+  pointer-events: none !important;
+}
+html[data-layout="row"] .stack.is-tiles > li.is-tile {
+  pointer-events: auto;
+}
+
+/* The selected project's page (work-page.js), under the tiles: a fixed
+   layer the scroll moves, fading out just above where it starts (--cut, the
+   tiles' bottom edge plus a gap); at the bottom it runs to the screen's
+   edge, under the floating tabs. */
+.work-page {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--cut, 0px) - 40px), #000 var(--cut, 0px));
+  mask-image: linear-gradient(to bottom, transparent calc(var(--cut, 0px) - 40px), #000 var(--cut, 0px));
+}
+html:not([data-tab="work"]) .work-page {
+  display: none;
+}
+.work-page.is-live .work-page-inner,
+.work-page.is-live .work-side,
+.work-page.is-live .work-side-below {
+  pointer-events: auto;
+}
+/* the left column: the panel, and under it Gizmo's live device */
+.work-side-col {
+  position: absolute;
+  top: var(--cut, 0px);
+  left: var(--side-x);
+  width: var(--side-w);
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.work-side-below:empty {
+  display: none;
+}
+/* its square as big as the column's width, or the height left under the
+   panel (--device, work-page.js), whichever is less, centred */
+.work-side-below .work-device {
+  width: min(100%, var(--device, 100%));
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+/* the device drawn larger than its square (the canvas is clear around it,
+   so it spills past the column's edges, not over anything) */
+.work-side-below .work-device .gizmo-canvas {
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+}
+/* the panel on the far left (wide screens): the project's name, line and
+   link, level with the top of the work and held there as it scrolls, in the
+   about card's and the panels' grey glass squircle (work-page.js shapes it) */
+.work-side {
+  position: relative;
+  background: linear-gradient(180deg, #9c9c9c, #b8b8b8);
+  color: #fff;
+}
+.work-side:has(.work-side-body:empty) {
+  display: none;
+}
+/* with the panel in, the work moves over to its right: centred in the room
+   left beside it (no wider than usual) */
+@media (min-width: 1180px) {
+  .work-page {
+    --side-x: 40px;
+    --side-w: clamp(320px, 100vw - 1008px, 420px);
+    --side-gap: 48px;
+  }
+  .work-page .work-page-inner {
+    --room: calc(100vw - var(--side-x) - var(--side-w) - var(--side-gap) - 40px);
+    width: min(880px, var(--room));
+    margin-left: calc(var(--side-x) + var(--side-w) + var(--side-gap) + max(0px, (var(--room) - 880px) / 2));
+  }
+}
+.work-side-body {
+  position: relative;
+  z-index: 1;
+  padding: 40px 40px 44px;
+}
+.work-side .work-head {
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: #fff;
+}
+.work-side .work-desc {
+  opacity: 0.92;
+}
+.work-side .work-link {
+  opacity: 0.76;
+}
+.work-side .work-link:hover {
+  opacity: 1;
+}
+/* name, the link under it, then (a little further down) the line */
+.work-side .work-link {
+  justify-self: start;
+}
+.work-side .work-desc {
+  margin-top: 18px;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.work-page-inner {
+  width: min(880px, 100vw - 40px);
+  margin: 0 auto;
+  will-change: transform;
+}
+.work-project {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.4vw, 28px);
+  padding-bottom: 40px;
+}
+.work-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-bottom: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.work-name {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.work-link {
+  justify-self: end;
+  color: inherit;
+  opacity: 0.6;
+  text-decoration: none;
+  transition: opacity 160ms var(--ease-out);
+}
+.work-link:hover {
+  opacity: 1;
+}
+.work-desc {
+  grid-column: 1 / -1;
+  max-width: 60ch;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0;
+  opacity: 0.8;
+  text-wrap: pretty;
+}
+/* the live Gizmo, on the page itself (no card behind it) */
+.work-device {
+  position: relative;
+  height: clamp(360px, 52vw, 520px);
+  touch-action: none;
+}
+.work-device .gizmo-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.work-piece {
+  margin: 0;
+  overflow: hidden;
+  border-radius: clamp(14px, 1.8vw, 22px);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.3);
+  background: rgb(0 0 0 / 0.04);
+}
+.work-piece img,
+.work-piece video {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.work-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2.4vw, 28px);
+  align-items: start;
+}
+/* a line in paragraphs (Slate's) */
+.work-desc p {
+  margin: 0 0 0.8em;
+}
+.work-desc p:last-child {
+  margin-bottom: 0;
+}
+/* the pieces size to the work's column, as cqw does here */
+.work-project {
+  container-type: inline-size;
+}
+/* a pair that's mostly its first piece (Oddbox's profiles, then the loader) */
+.work-pair--wide-first {
+  grid-template-columns: 1.65fr 1fr;
+  align-items: stretch;
+}
+/* Oddbox's loader: Gizmo hopping on the brand's yellow */
+.work-loader {
+  display: grid;
+  place-items: center;
+  background: #fdf802;
+}
+.work-loader .obp-hop {
+  width: clamp(72px, 12cqw, 120px);
+  height: auto;
+}
+/* Slate's site, with its Download pill over the "coming soon" one */
+.work-slate-video {
+  position: relative;
+}
+.work-slate-video .wp-slate-download {
+  font-size: 0.72cqw;
+}
+/* Slate's brand: the icon large on pale stone beside a stack of the logos,
+   the quick bar and the Slate 1 mark */
+.work-pair--brand {
+  grid-template-columns: 1fr 1.25fr;
+  align-items: stretch;
+}
+.work-slate-icon {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #d8dadb, #b7babc);
+}
+.work-piece.work-slate-icon img {
+  width: 72%;
+  filter: drop-shadow(0 20px 28px rgb(0 0 0 / 0.28));
+}
+.work-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.4vw, 28px);
+}
+.work-piece.wp-slate-logos {
+  display: flex;
+  aspect-ratio: 2.08;
+  background: transparent;
+}
+.work-slate-quick {
+  background: #111;
+}
+.work-mark {
+  flex: 1;
+  min-height: 90px;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: #efeeea;
+}
+/* Slate's live Dreaming tile, square */
+.work-slate-dream {
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  background: #000;
+}
+.work-slate-dream .wp-dream-tile {
+  position: absolute;
+  inset: 0;
+  font-family: "Allo", system-ui, -apple-system, sans-serif;
+  font-size: clamp(12px, 4.1cqw, 22px);
+}
+/* Slate's dark pieces: the voice pills, and the card form */
+.work-slate-dark {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: clamp(14px, 1.8vw, 24px);
+  background: radial-gradient(90% 80% at 50% 0%, #24252a 0%, #141416 100%);
+  container-type: inline-size;
+}
+.work-slate-form {
+  font-family: "Allo", system-ui, -apple-system, sans-serif;
+  color: #fff;
+}
+@media (max-width: 760px) {
+  .work-pair {
+    grid-template-columns: 1fr;
+  }
+  .work-head {
+    grid-template-columns: 1fr;
+  }
+  .work-link {
+    justify-self: start;
+  }
+}
+/* on their way up and as tiles, the cards' own insides (the Gizmo's
+   buttons, the 3D) leave the pointer to the tile itself */
+html[data-layout="row"] .stack.is-shrinking > li > * {
+  pointer-events: none;
+}
+/* landed: the tiles take clicks */
+.stack.is-tiles > li.is-tile {
+  cursor: pointer;
+}
+/* picking another tile, the dimming eases across rather than jumping; under
+   the pointer a tile lifts a little (the translate property sits outside the
+   tile's own transform, so it's a plain nudge on screen) and a dimmed one
+   brightens */
+.stack.is-tiles > li.is-tile {
+  transition: opacity 220ms var(--ease-out), translate 220ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .stack.is-tiles > li.is-tile:hover {
+    translate: 0 -3px;
+  }
+  .stack.is-tiles > li.is-tile:not(.is-active):hover {
+    opacity: 0.72 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack.is-tiles > li.is-tile:hover {
+    translate: none;
+  }
+}
+/* the row runs across the screen, so the top and bottom blur that a list
+   scrolls under has nothing to do */
+html[data-layout="row"] .edge {
+  display: none;
 }
 html[data-layout="row"] .stack::-webkit-scrollbar {
   display: none;
@@ -656,33 +1008,39 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
 /* ---- the Slate widget ----
    Dark slate grey with a faint stone grain and a soft cloudiness, under
    the same bulge as the other widgets. */
+/* Slate v2 (from ~/slate's v2 landing page): its light grey, and the open-
+   bracket wordmark centred (lowercase Space Mono, a rule along the bottom
+   and a bar up each end), sized from the card's width */
 .widget--slate {
-  color: #fff;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #45494e, #36393d);
+  color: #1c1c1e;
+  background: #ebebeb;
   will-change: transform, opacity;
 }
-/* the wordmark, centred on the card, in a pale stone grey */
 .slate-intro {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(16px, calc(var(--col) * 0.052), 20px);
-  padding: 0 clamp(26px, calc(var(--col) * 0.1), 40px);
+  display: grid;
+  place-items: center;
 }
-.slate-card-wordmark {
-  width: 85%;
-  aspect-ratio: 588.4 / 100;
-  background: linear-gradient(180deg, #c4c7cb, #8f9398);
-  -webkit-mask: url("/slate/slate-wordmark.svg") center / contain no-repeat;
-  mask: url("/slate/slate-wordmark.svg") center / contain no-repeat;
+.slate-v2-mark {
+  --stroke: 0.092em;
+  --gap: 0.16em;
+  display: inline-flex;
+  align-items: flex-end;
+  padding: 0 var(--gap) 0.2em;
+  border: solid currentColor;
+  border-width: 0 var(--stroke) var(--stroke);
+  font-family: "Space Mono", ui-monospace, monospace;
+  font-size: calc(var(--col) * 0.17);
+  font-weight: 400;
+  -webkit-text-stroke: 0.01em currentColor;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
 }
-
+.slate-v2-mark > span {
+  padding-top: 0.08em;
+}
 /* ---- the Oddbox Kids widget ----
    The app's hero art fills the card, framed on Gizmo (sitting on the
    right of the picture), under the bulge as glass over it, with the

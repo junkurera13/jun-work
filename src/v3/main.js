@@ -11,16 +11,8 @@ import { mountGizmo } from "../gizmo/gizmo.js";
 import { openPanel, closePanel } from "./panel.js";
 import { shaped, fitShape, unshaped } from "./shape.js";
 import { jelly } from "./jelly.js";
-import {
-  SLATE_PANEL,
-  mountSlatePanel,
-  GIZMO_PANEL,
-  mountGizmoPanel,
-  ODDBOX_PANEL,
-  mountOddboxPanel,
-  CAST_PANEL,
-  mountCastPanel,
-} from "./work-panels.js";
+// (work-panels.js still loads the panels' fonts and styles' assets)
+import "./work-panels.js";
 import { keysEntry } from "./keys.js";
 import { heatDotsEntry } from "./heat-dots.js";
 import { agentCardsEntry } from "./agent-cards.js";
@@ -28,6 +20,7 @@ import { winErrorEntry } from "./win-error.js";
 import { widgetDockEntry } from "./widget-dock.js";
 import { bubbleWrapEntry, warmBubbleWrap } from "./bubble-wrap.js";
 import { pluckBarEntry } from "./pluck-bar.js";
+import { workPage } from "./work-page.js";
 
 // On WORK, right under the about card: the live Gizmo 1, with no card
 // behind it. The device, PTT bar and all, is exactly the widget's width.
@@ -70,10 +63,12 @@ function opens(li, panel, onOpen) {
   });
 }
 
-function openGizmoPanel(li) {
-  let stop = null;
-  openPanel(li, { content: GIZMO_PANEL, label: "Oddware Gizmo 1", onClose: () => stop?.() });
-  stop = mountGizmoPanel(document.querySelector(".panel-body"), gizmoPixelRatio());
+// A WORK project's card: clicked, it picks that project and scrolls WORK
+// down into it (the cards shrink into tiles and its page rises in: see
+// openProject, by updateShrink), with the pointer cursor to say so.
+function project(li) {
+  li.classList.add("widget--opens");
+  li.addEventListener("click", () => openProject(li));
 }
 
 // On WORK, under the Gizmo: Slate, a dark grey stone card (v3.css).
@@ -82,11 +77,11 @@ function slateWidget() {
   li.className = "widget widget--slate";
   li.style.setProperty("--r", 0.92);
   li.setAttribute("aria-label", "Slate");
-  // the wordmark, centred
+  // Slate v2's open-bracket wordmark, centred
   li.innerHTML = `<div class="slate-intro">
-    <span class="slate-card-wordmark" role="img" aria-label="Slate"></span>
+    <span class="slate-v2-mark" role="img" aria-label="Slate"><span>slate</span></span>
   </div>`;
-  opens(li, { content: SLATE_PANEL, label: "Slate" }, (body) => mountSlatePanel(body));
+  project(li);
   return li;
 }
 
@@ -99,7 +94,7 @@ function oddboxWidget() {
   li.setAttribute("aria-label", "Oddbox Kids");
   li.innerHTML = `<img class="oddbox-hero" src="/oddbox/episodes/hero.webp" alt="" draggable="false" />
     <span class="oddbox-wordmark" role="img" aria-label="Oddbox"><span>ODD</span><span>BOX</span></span>`;
-  opens(li, { content: ODDBOX_PANEL, label: "Oddbox Kids" }, (body) => mountOddboxPanel(body));
+  project(li);
   return li;
 }
 
@@ -114,7 +109,7 @@ function castWidget() {
   li.setAttribute("aria-label", "Cast");
   li.innerHTML = `<img class="cast-hero" src="/images/cast/c1.webp" alt="" draggable="false" />
     <svg class="cast-mark" viewBox="390 440 484 395" fill="currentColor" role="img" aria-label="Cast">${CAST_MARK}</svg>`;
-  opens(li, { content: CAST_PANEL, label: "Cast" }, (body) => mountCastPanel(body));
+  project(li);
   return li;
 }
 
@@ -369,7 +364,8 @@ const lengthOf = (el) => {
   return el.offsetWidth + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
 };
 const scrollAlong = (d) => (row ? stack.scrollBy({ left: d, behavior: "instant" }) : scrollBy({ top: d, behavior: "instant" }));
-const centreOn = (el) => el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+// (in the row, only sideways: the page's own scroll there shrinks WORK)
+const centreOn = (el) => el.scrollIntoView({ block: row ? "nearest" : "center", inline: "center", behavior: "instant" });
 // Put a widget in place, let the endless wrap fill in around it, and put it
 // in place again. Near the start of a fresh list the first go can't scroll
 // far enough back (the scroll stops at 0) and the wrap keeps whatever offset
@@ -396,9 +392,9 @@ function buildEntries(name) {
     return entries.map((e) => (e.li ? e : { li: e }));
   }
   return [
-    { li: oddboxWidget() },
+    { li: gizmoWidget(), mount: (li) => mountGizmo(stage(li), { fill: GIZMO_FILL, pixelRatio: gizmoPixelRatio(), tilt: GIZMO_TILT, controls: ["ptt"], onDeviceClick: () => openProject(li) }).destroy },
     { li: sharedAbout },
-    { li: gizmoWidget(), mount: (li) => mountGizmo(stage(li), { fill: GIZMO_FILL, pixelRatio: gizmoPixelRatio(), tilt: GIZMO_TILT, controls: ["ptt"], onDeviceClick: () => openGizmoPanel(li) }).destroy },
+    { li: oddboxWidget() },
     { li: slateWidget() },
     { li: castWidget() },
   ];
@@ -518,6 +514,8 @@ async function show(name) {
   // piece would be too small to play with: there it's a list, like WORK's
   stack.classList.toggle("stack--grid", play && !phone.matches);
   document.documentElement.dataset.tab = name;
+  if (shrinkP > 0) clearShrink();
+  shrinkP = 0;
   stack.replaceChildren(...entries.map((e) => e.li));
   entries.forEach((e, i) => slots.set(e.li, i));
   sizeGrid();
@@ -641,7 +639,7 @@ function loop() {
   // too few widgets to fill the screen, both buffers and one more widget:
   // it can't wrap without showing the seam (or juggling the same widget
   // back and forth), so it just scrolls normally
-  if (!canLoop()) return;
+  if (shrinkP > 0 || !canLoop()) return;
   const view = viewLength();
   for (let moves = 0; moves < stack.children.length; moves++) {
     const first = stack.firstElementChild;
@@ -664,7 +662,8 @@ stack.addEventListener("scroll", loop, { passive: true });
 stack.addEventListener(
   "wheel",
   (e) => {
-    if (!row || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    // on WORK, up and down scroll the page (it shrinks the cards into tiles)
+    if (!row || activeTab === "work" || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerWidth : 1;
     stack.scrollBy({ left: e.deltaY * unit, behavior: "instant" });
@@ -828,6 +827,215 @@ labelLayout();
 layoutBtn?.addEventListener("click", () => applyLayout(layoutIndex + 1));
 
 for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab));
+// WORK as a page: scrolling down, the row of cards shrinks into a strip of
+// small tiles under the note, one per card, in order; scrolling back up,
+// they fly back. Tied to the scroll, not a clock, so it follows the finger.
+// Each card sets off a beat after the one before, and arcs up and tips a
+// little on the way. The copies that fill the endless row fade out.
+const TILE = 60; // a tile's width
+const TILE_GAP = 10;
+const STAGGER = 0.07; // share of the scroll between one card leaving and the next
+const noteText = document.querySelector(".note-text");
+const noteControls = document.querySelector(".note-controls");
+let shrinkP = 0;
+let tiles = null; // the cards that become tiles, one per slot, while shrinking
+let activeSlot = null; // the selected tile's project (its slot in the list)
+const bumps = new Map(); // a tile's extra scale while it pops (picked)
+
+// Picking a tile, it dips, overshoots a touch, and settles, around its own
+// middle (worked into the tile's transform: its origin is far off, where
+// the card sat in the row).
+function popTile(li) {
+  if (reduceMotion) return;
+  const start = performance.now();
+  const D = 420;
+  const keys = [[0, 1], [0.22, 0.9], [0.58, 1.08], [1, 1]];
+  const step = (now) => {
+    const t = clamp01((now - start) / D);
+    let i = 1;
+    while (keys[i][0] < t) i++;
+    const [t0, v0] = keys[i - 1];
+    const [t1, v1] = keys[i];
+    const k = (t - t0) / (t1 - t0 || 1);
+    bumps.set(li, v0 + (v1 - v0) * (1 - (1 - k) ** 2));
+    updateShrink();
+    if (t < 1) requestAnimationFrame(step);
+    else {
+      bumps.delete(li);
+      updateShrink();
+    }
+  };
+  requestAnimationFrame(step);
+}
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+// one of each project (not the about card: once the cards go up, it's the
+// work only): the copy nearest the middle of the screen
+function pickTiles() {
+  const best = new Map();
+  for (const li of stack.children) {
+    if (li.classList.contains("widget--glass")) continue;
+    const slot = slots.get(li);
+    const d = Math.abs(li.offsetLeft - stack.scrollLeft + li.offsetWidth / 2 - innerWidth / 2);
+    if (!best.has(slot) || d < best.get(slot).d) best.set(slot, { li, d });
+  }
+  const picked = [...best.entries()].sort((a, b) => a[0] - b[0]);
+  // the one you were looking at when the cards went up starts selected
+  if (!best.has(activeSlot)) activeSlot = [...best.entries()].sort((a, b) => a[1].d - b[1].d)[0]?.[0] ?? null;
+  return picked.map(([, v]) => v.li);
+}
+
+// the selected project's work, down the page under the tiles (work-page.js)
+const page = workPage({ pixelRatio: gizmoPixelRatio });
+// the scroll it takes the cards to shrink into tiles (the CSS gives WORK
+// this much room, 70dvh, plus the page's own length)
+const shrinkRange = () => innerHeight * 0.7;
+
+// a project's card, clicked in the row: that project, picked, and WORK
+// scrolled down to where its page has risen into place under the tiles
+function openProject(li) {
+  if (!row || activeTab !== "work" || shrinkP > 0) return;
+  activeSlot = slots.get(li) ?? activeSlot;
+  // room to scroll that far now (the page's own length is only measured once
+  // it's in, partway down)
+  document.documentElement.style.setProperty("--work-extra", `${innerHeight * 1.6}px`);
+  glideTo(Math.ceil(shrinkRange() + innerHeight * 0.6));
+}
+
+// The page scrolled down to y, slowly enough to watch the cards gather into
+// tiles and the project's page rise in (the browser's smooth scroll is far
+// quicker, and can't be slowed): eased in and out. A wheel, touch or key on
+// the way lets go of it, leaving the page where it is.
+const GLIDE_MS = 2600;
+let glide = 0;
+function glideTo(y) {
+  cancelAnimationFrame(glide);
+  if (reduceMotion) return scrollTo(0, y);
+  const from = scrollY;
+  const start = performance.now();
+  const stop = () => {
+    cancelAnimationFrame(glide);
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) removeEventListener(type, stop, true);
+  };
+  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, stop, { capture: true, passive: true });
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / GLIDE_MS);
+    // a gentle ease in and out (a sine's: an even pace through the middle,
+    // where the cards shrink, rather than a rush)
+    const k = (1 - Math.cos(Math.PI * t)) / 2;
+    scrollTo(0, from + (y - from) * k);
+    if (t < 1) glide = requestAnimationFrame(step);
+    else stop();
+  };
+  glide = requestAnimationFrame(step);
+}
+
+function clearShrink() {
+  page.clear();
+  for (const li of stack.children) {
+    li.style.transform = "";
+    li.style.transformOrigin = "";
+    li.style.opacity = "";
+    li.style.visibility = "";
+    li.classList.remove("is-tile", "is-active");
+  }
+  tiles = null;
+  stack.classList.remove("is-shrinking", "is-tiles");
+  document.documentElement.style.removeProperty("--shrink");
+}
+
+function updateShrink() {
+  const range = shrinkRange();
+  const p = row && activeTab === "work" ? clamp01(scrollY / range) : 0;
+  if (p === 0) {
+    if (shrinkP > 0) clearShrink();
+    shrinkP = 0;
+    return;
+  }
+  shrinkP = p;
+  document.documentElement.style.setProperty("--shrink", p.toFixed(3));
+  stack.classList.add("is-shrinking");
+  tiles ??= pickTiles();
+  // landed: the tiles answer hover and clicks
+  stack.classList.toggle("is-tiles", p >= 0.999);
+
+  // the strip: centred across the screen, up level with the note's text
+  // when the note sits clear of it (wide screens: the note's to the left),
+  // or else just under the note and its button (a phone)
+  const text = noteText.getBoundingClientRect();
+  const controls = noteControls.getBoundingClientRect();
+  const below = Math.max(text.bottom, controls.bottom);
+  const stripW = tiles.length * TILE + (tiles.length - 1) * TILE_GAP;
+  const x0 = (innerWidth - stripW) / 2;
+  const clear = Math.max(text.right, controls.right) + 24 < x0;
+  const midline = clear ? text.top + TILE / 2 : below + 18 + TILE / 2;
+  const span = 1 - STAGGER * (tiles.length - 1);
+
+  tiles.forEach((li, i) => {
+    const w = li.offsetWidth;
+    const h = li.offsetHeight;
+    const s = TILE / w;
+    const fromX = li.offsetLeft - stack.scrollLeft;
+    const fromY = li.offsetTop;
+    const toX = x0 + i * (TILE + TILE_GAP);
+    const toY = midline - (h * s) / 2;
+    const q = easeInOut(clamp01((p - i * STAGGER) / span));
+    const arc = Math.sin(Math.PI * q);
+    const tx = (toX - fromX) * q;
+    const ty = (toY - fromY) * q - arc * 40;
+    const tilt = arc * (i - (tiles.length - 1) / 2) * 5;
+    const scale = 1 + (s - 1) * q;
+    const b = bumps.get(li) ?? 1;
+    const bx = ((1 - b) * w * scale) / 2;
+    const by = ((1 - b) * h * scale) / 2;
+    li.style.transformOrigin = "0 0";
+    li.style.transform = `translate(${tx + bx}px, ${ty + by}px) rotate(${tilt}deg) scale(${scale * b})`;
+    // the cards travel at full strength; only once they're landing do the
+    // unpicked ones dim, leaving the selected tile bright
+    const active = slots.get(li) === activeSlot;
+    li.classList.add("is-tile");
+    li.classList.toggle("is-active", active);
+    li.style.opacity = active ? "" : String(1 - 0.55 * clamp01((p - 0.85) / 0.15));
+  });
+  // the page starts a little under the tallest tile
+  const tileBottom = Math.max(...tiles.map((li) => midline + (li.offsetHeight * (TILE / li.offsetWidth)) / 2));
+  page.select(tiles.find((li) => slots.get(li) === activeSlot));
+  page.place({ p, range, top: tileBottom + 48 });
+
+  const fade = String(1 - clamp01(p * 3));
+  for (const li of stack.children) {
+    if (tiles.includes(li)) continue;
+    li.style.transformOrigin = "50% 50%";
+    li.style.transform = `scale(${1 - 0.12 * clamp01(p * 3)})`;
+    li.style.opacity = fade;
+    // gone once faded out: nothing left to catch a click meant for the page
+    li.style.visibility = p * 3 >= 1 ? "hidden" : "";
+  }
+}
+addEventListener("scroll", updateShrink, { passive: true });
+// once they've landed, a click on a tile selects it (instead of opening the
+// card's panel, which listens further down)
+stack.addEventListener(
+  "click",
+  (e) => {
+    if (!stack.classList.contains("is-tiles")) return;
+    const li = e.target.closest(".stack > li");
+    if (!li || !tiles?.includes(li)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (slots.get(li) === activeSlot) return;
+    activeSlot = slots.get(li);
+    popTile(li);
+    updateShrink();
+  },
+  true
+);
+addEventListener("resize", () => {
+  tiles = null;
+  updateShrink();
+});
+
 show("work");
 
 // Arriving, the about card sits in the middle of the screen. One scroll at

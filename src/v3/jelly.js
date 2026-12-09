@@ -62,6 +62,7 @@ export function still(el) {
 
 export function jelly(el) {
   if (!ok) return;
-  el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && poke(el));
+  // (not as one of WORK's small tiles: a wobble that size is too much)
+  el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && !el.classList.contains("is-tile") && poke(el));
   el.addEventListener("pointerdown", () => still(el));
 }
