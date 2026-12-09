@@ -1,0 +1,274 @@
+/* Section 3 (home-stills.tsx): "Stories that make your kid ___". The whole section takes the colours of
+   the story in front (--stills-*), the big word changes, and the fan of pictures turns. */
+.home-stills {
+  display: flex;
+  min-height: var(--screen-h, 100lvh);
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  /* Room for the header above, and for Meet Gizmo floating at the bottom (meet-dock.tsx). */
+  padding: clamp(4.5rem, 11vh, 7rem) 1.5rem 8.75rem;
+  background: var(--stills-bg);
+  color: var(--stills-text);
+  transition: background-color 600ms ease, color 600ms ease;
+}
+
+.home-stills-lead {
+  margin: 0;
+  color: var(--stills-accent);
+  transition: color 600ms ease;
+  font: 500 clamp(1.1rem, 1.6vw, 1.4rem)/1.1 var(--font-montreal), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+/* The big word, in the hero title's Newsreader (home.css .hero-title), popping in each time it changes. */
+.home-stills-word {
+  margin: 0.15em 0 0;
+  font: 500 min(13.5vw, 13.5vh)/0.9 var(--font-newsreader), Georgia, serif;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  color: var(--stills-accent);
+  filter: url(#stills-boil);
+  transition: color 600ms ease;
+  animation: stills-word 520ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.home-stills-filter { position: absolute; width: 0; height: 0; }
+@keyframes stills-word { from { opacity: 0; scale: 0.85; translate: 0 0.08em; } }
+
+/* The fan: the picture in front, turned a little to the right; the two beside it turned in towards
+   it, and the outer two turned out. */
+.home-stills-fan {
+  display: flex;
+  width: 100%;
+  max-width: 82rem;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  /* Close under the word; the room left over goes below the question. */
+  margin-top: clamp(1.3rem, 3vh, 1.9rem);
+}
+.home-stills-cards {
+  /* Landscape, like the screenshots of the app: as wide as fits the screen's width and height. */
+  --card-w: clamp(16rem, min(43vw, 62vh), 43rem);
+  position: relative;
+  flex: 1;
+  height: calc(var(--card-w) / 1.6);
+}
+.home-still {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--card-w);
+  height: calc(var(--card-w) / 1.6);
+  overflow: hidden;
+  border-radius: 1.1rem;
+  box-shadow: 0 18px 40px -18px rgb(23 19 15 / 45%);
+  cursor: pointer;
+  translate: -50% 0;
+  /* A slow, even turn of the whole fan: eased in and out, and the stacking order changing halfway,
+     so a card comes to the front as it passes the middle rather than jumping over the others. */
+  transition: transform 1100ms cubic-bezier(0.65, 0, 0.35, 1), opacity 700ms ease, z-index 1100ms steps(2, jump-none);
+}
+.home-still[data-place="0"] { z-index: 3; transform: rotate(2deg); cursor: default; }
+.home-still[data-place="-1"] { z-index: 2; transform: translateX(-44%) scale(0.72) rotate(3deg); }
+.home-still[data-place="1"] { z-index: 2; transform: translateX(44%) scale(0.72) rotate(-3deg); }
+.home-still[data-place="-2"] { z-index: 1; transform: translateX(-66%) scale(0.5) rotate(-6deg); }
+.home-still[data-place="2"] { z-index: 1; transform: translateX(66%) scale(0.5) rotate(6deg); }
+.home-still[data-place="away"] { z-index: 0; transform: scale(0.4); opacity: 0; pointer-events: none; }
+.home-still-picture { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Gizmo in the picture in front (home-stills.tsx Presenter), sized and placed as in a story
+   (app/story.css .st-puppet): a band along the bottom of the picture, his feet just above its edge. */
+.home-stills-puppet {
+  --h: 34%;
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  width: 100%;
+  height: calc(var(--h) * 1.3333);
+  bottom: calc(5% - var(--h) * 0.0513);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.home-stills-puppet[data-on] { opacity: 1; }
+
+/* What Gizmo's saying, as his read-along line in a story (app/story.css .st-caption): a short
+   phrase on one soft dark shape along the bottom of the picture, once the fan has turned. */
+.home-stills-says {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 6%;
+  width: 62%;
+  margin: 0;
+  transform: translateX(-50%);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+/* Both layers lay the line out the same way, one over the other. */
+/* The type on the line itself, not just the words: its own size sets how far apart the lines sit. */
+.home-stills-says {
+  display: grid;
+  font: 500 clamp(11px, 0.45vw + 8px, 16px)/1.6 var(--font-montreal), system-ui, sans-serif;
+  letter-spacing: 0.012em;
+  animation: stills-says 420ms cubic-bezier(0.22, 1, 0.36, 1) 700ms both;
+}
+.home-stills-says > span { grid-area: 1 / 1; }
+.home-stills-says > span > span {
+  padding: 0.38em 0.75em 0.42em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Under the words: each line's box, deep enough to overlap the next, melted into one rounded shape
+   (#stills-goo), then made see-through as a whole so the overlaps don't show darker. */
+.home-stills-says-blob { opacity: 0.62; filter: url(#stills-goo); }
+.home-stills-says-blob > span { border-radius: 0.5em; color: transparent; background: #17130f; }
+/* Positioned, so the words paint over the shape: its opacity and filter would otherwise lift it above them. */
+.home-stills-says-words { position: relative; z-index: 1; }
+.home-stills-says-words > span { color: #fffaf0; text-shadow: 0 1px 2px rgb(0 0 0 / 35%); }
+@keyframes stills-says {
+  from { opacity: 0; translate: 0 6px; filter: blur(2px); }
+}
+
+/* Stand-ins until the screenshots are in. */
+.home-still-placeholder {
+  display: grid;
+  place-items: center;
+  font: 500 1rem/1 var(--font-montreal), system-ui, sans-serif;
+  color: rgb(23 19 15 / 45%);
+}
+
+/* Fat arrows in the accent colour, like Nex Playground's. */
+/* Big, chunky arrows in the accent colour, standing still. */
+.home-stills-arrow {
+  /* Over the outer cards, which can reach this far on a narrow screen. */
+  position: relative;
+  z-index: 4;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--stills-accent);
+  cursor: pointer;
+  transition: color 600ms ease;
+}
+.home-stills-arrow:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 0.75rem; }
+.home-stills-arrow svg {
+  width: 3.1rem;
+  height: 3.1rem;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.home-stills-arrow[data-side="right"] svg { scale: -1 1; }
+/* While a story is open its own arrows sit just where these are; these would show through the blur behind
+   it as a yellow glow round them. */
+.home-stills[data-watching] .home-stills-fan > .home-stills-arrow { visibility: hidden; }
+
+.home-stills-caption {
+  max-width: 34rem;
+  margin-top: clamp(1.75rem, 4.2vh, 2.6rem);
+  margin-bottom: auto;
+  text-align: center;
+  animation: stills-caption 500ms ease both;
+}
+.home-stills-caption h3 {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  padding: 0.7em 1.15em;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+  backdrop-filter: blur(8px);
+  font: 500 clamp(1rem, 1.3vw, 1.2rem)/1.2 var(--font-montreal), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--stills-text);
+  transition: color 600ms ease;
+}
+/* Its tail, pointing up at the picture. */
+.home-stills-caption h3::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  border: 0.45em solid transparent;
+  border-bottom-color: rgb(255 255 255 / 18%);
+  translate: -50% 0;
+}
+/* A little sound wave: said out loud. */
+.home-stills-voice {
+  flex: none;
+  width: 1.1em;
+  height: 0.9em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@keyframes stills-caption { from { opacity: 0; translate: 0 0.4rem; } }
+
+
+/* Narrower screens: just the picture in front and one either side, clear of the arrows. */
+@media (max-width: 1200px) {
+  .home-still[data-place="-2"], .home-still[data-place="2"] { opacity: 0; pointer-events: none; }
+  /* With only three cards up there's room for bigger ones; the two beside the front one tuck in a
+     little more, so they stay off the arrows. */
+  .home-stills-cards { --card-w: clamp(16rem, min(51vw, 62vh), 43rem); }
+  .home-still[data-place="-1"] { transform: translateX(-28%) scale(0.72) rotate(3deg); }
+  .home-still[data-place="1"] { transform: translateX(28%) scale(0.72) rotate(-3deg); }
+}
+/* Phones: no arrows, one big card, and the fan's cards either side peeking in from the edges to say
+   "swipe" (the cards turn with a swipe, home-stills.tsx). Everything sits in the
+   middle of the screen. */
+@media (max-width: 640px) {
+  .home-stills { justify-content: center; padding-top: 5.5rem; }
+  /* The big word as big as the longest one (DISCOVER) fits across the screen. */
+  .home-stills-word { font-size: 17.6vw; }
+  .home-stills-fan { margin-top: 1.25rem; }
+  .home-stills-arrow { display: none; }
+  .home-stills-cards { --card-w: min(84vw, 26rem); }
+  /* The computer's fan, one card each side: as small and turned in towards the front one, pushed
+     out far enough to peek in from the edges. */
+  .home-still[data-place="-1"] { transform: translateX(-50%) scale(0.72) rotate(3deg); }
+  .home-still[data-place="1"] { transform: translateX(50%) scale(0.72) rotate(-3deg); }
+  .home-stills-caption { margin: 1.85rem 0 0; }
+  /* Gizmo's caption: its lines closer together (their boxes still overlap, so they melt into one). */
+  .home-stills-says { line-height: 1.32; }
+  .home-stills-says > span > span { padding-block: 0.3em 0.34em; }
+  /* The kid's question on one line, the longest ("what lives at the bottom of the ocean?") too:
+     sized with the screen's width, so it fits down to a small iPhone's. */
+  .home-stills-caption h3 { padding-inline: 1em; font-size: min(1rem, 3.75vw); white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-stills-word, .home-stills-caption, .home-stills-says { animation: none; }
+  .home-stills-word { filter: none; }
+  .home-still { transition: opacity 300ms ease, z-index 0s; }
+}
+
+/* The front card opens its story (home-reel.tsx). Now and then it gives a little wobble, once the fan
+   has finished turning it in, so it looks like something to press. Under the pointer it's held still and
+   a touch bigger (data-held): home-stills.tsx eases it there from wherever the wobble was, and back. */
+.home-still[data-place="0"] { cursor: pointer; animation: stills-wobble 3.6s ease-in-out 1.2s infinite; }
+.home-still[data-place="0"][data-held] { animation: none; scale: 1.025; }
+@keyframes stills-wobble {
+  0%, 30%, 100% { rotate: 0deg; scale: 1; }
+  5% { rotate: -2.4deg; scale: 1.03; }
+  11% { rotate: 2deg; scale: 1.03; }
+  17% { rotate: -1.2deg; scale: 1.02; }
+  23% { rotate: 0.5deg; scale: 1.01; }
+}
+.home-still[data-place="0"]:focus-visible { outline: 3px solid var(--stills-accent); outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-still[data-place="0"] { animation: none; }
+}

@@ -568,6 +568,24 @@ html:not([data-tab="work"]) .work-page {
   height: auto;
   user-select: none;
 }
+/* Gizmo's stories, from his old website (gizmo-stories/): a page of their own in a frame, the
+   shape the section was made for */
+.work-gizmo-stories {
+  position: relative;
+  aspect-ratio: 1280 / 800; /* work-page.js STORIES_W, STORIES_H */
+}
+.work-gizmo-stories iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 1280px;
+  height: 800px;
+  border: 0;
+  transform-origin: 0 0;
+  scale: var(--stories-scale, 0.6875);
+}
+
 .work-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2594,6 +2612,11 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
 }
 .live-choc.is-live canvas {
   opacity: 1;
+}
+/* the still stays under the canvas until it has faded all the way in
+   (hidden at once, it left nothing there for the fade's first moments) */
+.live-choc img {
+  transition: visibility 0s 300ms;
 }
 .live-choc.is-live img {
   visibility: hidden;

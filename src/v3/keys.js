@@ -519,7 +519,9 @@ const QUIPS = ["nice try.", "still here.", "almost got me.", "tab survived.", "c
 
 // Build once and reuse across WORK <-> PLAY switches so remounting is instant.
 let shared;
-const prepareKeys = () => (shared ??= buildScene().catch(() => (shared = null)));
+// (also called ahead of time, while WORK is up, so PLAY's keys are ready
+// the moment it opens rather than last)
+export const prepareKeys = () => (shared ??= buildScene().catch(() => (shared = null)));
 
 async function buildScene() {
   const [THREE, { RoomEnvironment }, { RoundedBoxGeometry }] = await Promise.all([

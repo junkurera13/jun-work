@@ -1,0 +1,159 @@
+/* ----- The sky over his hill (sky-view.tsx): the drawn world under the real sky ----- */
+
+.gz-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  /* It comes on like a screen waking, once the page knows the time. */
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.gz-sky[data-on] { opacity: 1; }
+
+/* The world covers the screen as the drawn picture did: centred, 62% of the way down. */
+.gz-sky-world {
+  position: absolute;
+  display: block;
+  width: max(100cqw, 133.3333cqh);
+  height: max(100cqh, 75cqw);
+  left: calc((100cqw - max(100cqw, 133.3333cqh)) / 2);
+  top: calc((100cqh - max(100cqh, 75cqw)) * 0.62);
+}
+
+/* Stars: still, each its own brightness; now and then one shines or blinks. */
+.gz-stars {
+  position: absolute;
+  inset: 0 0 32% 0;
+  transition: opacity 1.5s linear;
+}
+
+.gz-stars i {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 50%;
+  background: #fff7df;
+  opacity: var(--o);
+  box-shadow: 0 0 calc(var(--s) * 2.2) rgb(255 244 214 / 55%);
+}
+
+.gz-stars i::before,
+.gz-stars i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--s) * 9);
+  height: 1px;
+  margin: -0.5px 0 0 calc(var(--s) * -4.5);
+  background: linear-gradient(90deg, transparent, rgb(255 248 225 / 90%), transparent);
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.gz-stars i::after { transform: rotate(90deg) scaleX(0); }
+
+.gz-stars i[data-twinkle="shine"] { animation: gz-star-shine 1.9s ease-in-out; }
+.gz-stars i[data-twinkle="shine"]::before { animation: gz-star-ray 1.9s ease-in-out; }
+.gz-stars i[data-twinkle="shine"]::after { animation: gz-star-ray-across 1.9s ease-in-out; }
+.gz-stars i[data-twinkle="blink"] { animation: gz-star-blink 1.2s ease-in-out; }
+
+@keyframes gz-star-shine {
+  0%, 100% { transform: none; }
+  45% { transform: scale(1.7); opacity: 1; }
+}
+
+@keyframes gz-star-ray {
+  0%, 100% { opacity: 0; transform: scaleX(0); }
+  45% { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes gz-star-ray-across {
+  0%, 100% { opacity: 0; transform: rotate(90deg) scaleX(0); }
+  45% { opacity: 1; transform: rotate(90deg) scaleX(1); }
+}
+
+@keyframes gz-star-blink {
+  0%, 100% { opacity: var(--o); }
+  40% { opacity: 0.05; }
+}
+
+/* Weather, faint and behind him: thin rain, a few slow flakes, a little mist. */
+.gz-sky-rain,
+.gz-sky-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.gz-sky-rain::before {
+  content: "";
+  position: absolute;
+  inset: -320px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cg stroke='%23fff' stroke-width='1.2' stroke-linecap='round' stroke-opacity='.85'%3E%3Cpath d='M30 20l-1.5 17M120 70l-1.5 17M250 30l-1.5 17M70 150l-1.5 17M190 128l-1.5 17M292 188l-1.5 17M40 252l-1.5 17M152 232l-1.5 17M238 288l-1.5 17'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 320px 320px;
+  opacity: calc(0.16 + var(--fall, 0) * 0.2);
+  animation: gz-rain 0.42s linear infinite;
+}
+
+.gz-sky-rain[data-sleet]::before { opacity: calc(0.1 + var(--fall, 0) * 0.12); animation-duration: 0.6s; }
+
+@keyframes gz-rain {
+  to { transform: translateY(320px); }
+}
+
+.gz-sky-snow { animation: gz-snow-sway 6s ease-in-out infinite alternate; }
+
+.gz-sky-snow::before,
+.gz-sky-snow::after {
+  content: "";
+  position: absolute;
+  inset: -240px -12px 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='30' r='2.1'/%3E%3Ccircle cx='110' cy='12' r='1.6'/%3E%3Ccircle cx='200' cy='60' r='2.3'/%3E%3Ccircle cx='62' cy='122' r='1.8'/%3E%3Ccircle cx='160' cy='140' r='2.4'/%3E%3Ccircle cx='222' cy='200' r='1.6'/%3E%3Ccircle cx='92' cy='212' r='2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 240px 240px;
+  opacity: calc(0.42 + var(--fall, 0) * 0.33);
+  animation: gz-snow 11s linear infinite;
+}
+
+.gz-sky-snow::after {
+  inset: -300px -12px 0;
+  background-size: 300px 300px;
+  background-position: 70px 40px;
+  opacity: calc(0.25 + var(--fall, 0) * 0.25);
+  animation: gz-snow-far 17s linear infinite;
+}
+
+.gz-sky-snow[data-sleet]::after { display: none; }
+
+@keyframes gz-snow { to { transform: translateY(240px); } }
+@keyframes gz-snow-far { to { transform: translateY(300px); } }
+@keyframes gz-snow-sway {
+  from { transform: translateX(-6px); }
+  to { transform: translateX(6px); }
+}
+
+.gz-sky-fog {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(238 240 246 / 40%) 0%, rgb(238 240 246 / 26%) 36%, rgb(238 240 246 / 0%) 70%);
+}
+
+.gz-sky[data-dark] .gz-sky-fog {
+  background: linear-gradient(to top, rgb(118 128 166 / 28%) 0%, rgb(118 128 166 / 16%) 36%, rgb(118 128 166 / 0%) 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gz-sky { transition: none; }
+  .gz-sky-rain::before,
+  .gz-sky-snow,
+  .gz-sky-snow::before,
+  .gz-sky-snow::after,
+  .gz-stars i,
+  .gz-stars i::before,
+  .gz-stars i::after {
+    animation: none !important;
+  }
+}

@@ -11,6 +11,9 @@ import { mountDreaming } from "./dreaming.js";
 // the Gizmo switches itself on only once the cards have landed as tiles and
 // the page has sat there this long (scrolling back up before then calls it off)
 const BOOT_DELAY_MS = 2200;
+// Gizmo switches himself on once a visit: the first time his page is landed on. Back on his page
+// later he's left off (his button still works); a reload starts over.
+let gizmoBooted = false;
 // the scroll after the tiles land over which the page rises into place,
 // as a share of the screen's height
 const HOLD = 0.6;
@@ -38,12 +41,18 @@ const GIZMO = `
     </figure>
     <div class="work-pair">
       <figure class="work-piece">
-        <img src="/gizmo/work/magic-hand.webp" width="751" height="953" alt="Gizmo 1 poster: Magic you can hold" draggable="false" loading="lazy" />
+        <img src="/gizmo/work/magic-hand-clean.webp" width="751" height="953" alt="Gizmo 1 poster: a hand holding Gizmo 1, drawn as a glowing yellow blur" draggable="false" loading="lazy" />
       </figure>
       <figure class="work-piece">
         <img src="/gizmo/work/backseat.webp" width="819" height="1024" alt="Gizmo 1 ad: two kids sharing earbuds with Gizmo 1 in the back seat of a car" draggable="false" loading="lazy" />
       </figure>
     </div>
+    <figure class="work-piece work-piece--wide work-gizmo-stories">
+      <iframe src="/gizmo-stories/?show=mission" title="Why Gizmo exists: a line-up of Gizmos, from his website"></iframe>
+    </figure>
+    <figure class="work-piece work-piece--wide work-gizmo-stories">
+      <iframe src="/gizmo-stories/" title="Stories that make your kid wonder: Gizmo's stories from his website, playable"></iframe>
+    </figure>
     <figure class="work-piece work-piece--wide">
       <video src="/gizmo/work/sky-app.mp4" poster="/gizmo/work/sky-app-poster.webp" width="1440" height="900" autoplay muted loop playsinline preload="metadata" aria-label="Gizmo web app: Gizmo looks up, the camera rises through the clouds to the mini apps he made, floating as portals"></video>
     </figure>
@@ -139,6 +148,19 @@ const CAST = `
     <figure class="work-piece">${img("/images/cast/c14.png", 1024, 620, "Cast Studio workspace: generated editorial image, prompt composer, and layout controls")}</figure>
   </article>`;
 
+// Gizmo's stories are laid out on a desktop screen, the size the site was made for (their sizes
+// and spacing all come from the screen's), and shrunk to the frame's width, like a live screenshot
+const STORIES_W = 1280;
+const STORIES_H = 800;
+function fitStories(frame) {
+  if (!frame) return () => {};
+  const fit = () => frame.style.setProperty("--stories-scale", frame.clientWidth / STORIES_W);
+  const watch = new ResizeObserver(fit);
+  watch.observe(frame);
+  fit();
+  return () => watch.disconnect();
+}
+
 // a project's page, by its card's class: its markup, and what starts it
 // (returning its live parts: live(on) and stop())
 const PAGES = {
@@ -146,17 +168,18 @@ const PAGES = {
     html: GIZMO,
     mount(el, pixelRatio) {
       const device = mountGizmo(el.querySelector(".work-device"), { fill: 0.94, pixelRatio });
+      const unfit = [...el.querySelectorAll(".work-gizmo-stories")].map(fitStories);
       let boot = 0;
-      let booted = false;
       return {
         // landed (or not): the switch-on waits, or is called off
         live(on) {
-          if (booted) return;
-          if (on && !boot) boot = setTimeout(() => ((booted = true), device.powerOn?.()), BOOT_DELAY_MS);
+          if (gizmoBooted) return;
+          if (on && !boot) boot = setTimeout(() => ((gizmoBooted = true), device.powerOn?.()), BOOT_DELAY_MS);
           if (!on && boot) boot = (clearTimeout(boot), 0);
         },
         stop() {
           clearTimeout(boot);
+          for (const undo of unfit) undo();
           device.destroy();
         },
       };
@@ -279,7 +302,9 @@ export function workPage({ pixelRatio }) {
       below.style.setProperty("--device", `${Math.max(200, room)}px`);
     }
     // the Gizmo's switch-on waits until the page has fully arrived
-    running?.live(rise >= 1);
+    // (a little short of all the way: the click's glide stops right on the line,
+    // and a browser that rounds its scroll half a pixel short never got there)
+    running?.live(rise >= 0.96);
     // room for the rise, then to scroll the whole page up past the tiles
     const extra = hold + Math.max(0, inner.offsetHeight - (innerHeight - top) + 64);
     document.documentElement.style.setProperty("--work-extra", `${extra}px`);

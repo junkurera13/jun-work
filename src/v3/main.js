@@ -13,7 +13,7 @@ import { shaped, fitShape, unshaped } from "./shape.js";
 import { jelly } from "./jelly.js";
 // (work-panels.js still loads the panels' fonts and styles' assets)
 import "./work-panels.js";
-import { keysEntry } from "./keys.js";
+import { keysEntry, prepareKeys } from "./keys.js";
 import { heatDotsEntry } from "./heat-dots.js";
 import { agentCardsEntry } from "./agent-cards.js";
 import { winErrorEntry } from "./win-error.js";
@@ -477,15 +477,22 @@ async function show(name) {
 
   const aboutRect = sharedAbout.getBoundingClientRect();
   const aboutSpan = along(aboutRect);
-  const anchorAbout = !initial && sharedAbout.isConnected && aboutSpan.end > 80 && aboutSpan.start < viewLength() - 80;
+  // leaving WORK scrolled down (its cards as tiles, a project's page in)
+  const shrunk = shrinkP > 0;
+  const anchorAbout = !initial && !shrunk && sharedAbout.isConnected && aboutSpan.end > 80 && aboutSpan.start < viewLength() - 80;
   // tabs slide sideways in the column and up and down in the row
   const slide = (px) => (row ? `translateY(${px}px)` : `translateX(${px}px)`);
 
   if (!initial) {
     const outgoing = [...stack.children].filter((el) => !(anchorAbout && el === sharedAbout));
-    const exitFrames = reduceMotion
-      ? [{ opacity: 1 }, { opacity: 0 }]
-      : [{ transform: "none", opacity: 1 }, { transform: `${slide(-dir * 32)} scale(0.97)`, opacity: 0 }];
+    // as tiles, the cards hold their place (their transform is what makes
+    // them tiles: a slide would put them back in the row for a moment) and
+    // fade out with the project's page
+    if (shrunk) outgoing.push(document.querySelector(".work-page"));
+    const exitFrames =
+      reduceMotion || shrunk
+        ? [{ opacity: 1 }, { opacity: 0 }]
+        : [{ transform: "none", opacity: 1 }, { transform: `${slide(-dir * 32)} scale(0.97)`, opacity: 0 }];
     const exitOpts = { duration: reduceMotion ? 110 : 140, easing: EASE_OUT, fill: "forwards" };
     tabAnims = outgoing.map((el) => el.animate(exitFrames, exitOpts));
     await Promise.all(tabAnims.map((a) => a.finished.catch(() => {})));
@@ -516,6 +523,8 @@ async function show(name) {
   document.documentElement.dataset.tab = name;
   if (shrinkP > 0) clearShrink();
   shrinkP = 0;
+  // the next tab starts at the top (WORK's page was scrolled down)
+  if (shrunk) scrollTo(0, 0);
   stack.replaceChildren(...entries.map((e) => e.li));
   entries.forEach((e, i) => slots.set(e.li, i));
   sizeGrid();
@@ -556,6 +565,10 @@ async function show(name) {
 (window.requestIdleCallback ?? ((f) => setTimeout(f, innerWidth <= 760 ? 1600 : 400)))(() => {
   face ??= hakataFace();
   warmBubbleWrap();
+  // the ice cream's still, so it's there the moment PLAY first opens
+  new Image().src = "/images/play/magic-choc.webp";
+  // and the keys' 3D scene (three.js, its studio light), the slowest to build
+  prepareKeys();
 });
 
 // The list scrolls forever, both ways: as you near one end, widgets from
@@ -946,6 +959,8 @@ function clearShrink() {
 }
 
 function updateShrink() {
+  // switching away from WORK: its tiles stay as they are while they fade
+  if (activeTab !== "work" && mountedTab === "work" && shrinkP > 0) return;
   const range = shrinkRange();
   const p = row && activeTab === "work" ? clamp01(scrollY / range) : 0;
   if (p === 0) {
@@ -1028,6 +1043,11 @@ stack.addEventListener(
     activeSlot = slots.get(li);
     popTile(li);
     updateShrink();
+    // the new project's page from its top (where it has just risen in under the tiles), not
+    // wherever the last one was scrolled to
+    cancelAnimationFrame(glide);
+    const top = Math.ceil(shrinkRange() + innerHeight * 0.6);
+    if (scrollY > top) scrollTo({ top, behavior: "instant" });
   },
   true
 );

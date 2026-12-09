@@ -1,0 +1,250 @@
+/* A story from section 3 played out (home-reel.tsx): the card opened up big over a dark page, in the
+   story's colours (--reel-*), with the kid's line up top and Gizmo's along the bottom. */
+.home-reel {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  border: 0;
+  /* The story's own bright colour behind it, as the section is: never a dark, murky version of it. */
+  background: var(--reel-bg);
+  color: #fffaf0;
+  overflow: hidden;
+  outline: none;
+}
+.home-reel[open] { display: grid; place-items: center; animation: reel-in 260ms ease both; }
+.home-reel::backdrop { background: transparent; }
+@keyframes reel-in { from { opacity: 0; } }
+
+/* The story with the fan's arrows either side of it. */
+.home-reel-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.home-reel-box {
+  position: relative;
+  /* Landscape like the cards, as big as fits beside its arrows. */
+  width: min(100% - 10rem, 72rem, (100dvh - 4rem) * 1.6);
+  animation: reel-box 420ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+@keyframes reel-box { from { scale: 0.92; translate: 0 1rem; } }
+
+.home-reel-close {
+  position: absolute;
+  z-index: 5;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(15 12 10 / 55%);
+  color: #fffaf0;
+  cursor: pointer;
+}
+.home-reel-close svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
+/* His voice on or off: one small icon beside the ✕, nothing like a player's controls. */
+.home-reel-sound {
+  position: absolute;
+  z-index: 5;
+  top: 0.75rem;
+  right: 4rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(15 12 10 / 55%);
+  color: #fffaf0;
+  cursor: pointer;
+}
+.home-reel-sound svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.home-reel-sound .home-reel-sound-body { fill: currentColor; }
+
+.home-reel-stage {
+  position: relative;
+  aspect-ratio: 1.6;
+  overflow: hidden;
+  border-radius: 1.3rem;
+  background: var(--reel-bg);
+  box-shadow: 0 30px 80px -30px rgb(0 0 0 / 70%);
+}
+/* The pictures, all in from the start. The one he's on ("front") comes in over the one before ("back"),
+   a dissolve or a zoom as in the app (app/story.css st-in-*); the rest wait unseen. */
+.home-reel-shots { position: absolute; inset: 0; }
+.home-reel-shot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.home-reel-shot[data-shot] { visibility: visible; }
+.home-reel-shot[data-shot="back"] { z-index: 0; }
+.home-reel-shot[data-shot="front"] {
+  z-index: 1;
+  animation: 1.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.home-reel-shot[data-shot="front"][data-entrance="dissolve"] { animation-name: reel-in-dissolve; animation-duration: 1.4s; }
+.home-reel-shot[data-shot="front"][data-entrance="zoom"] { animation-name: reel-in-zoom; }
+@keyframes reel-in-dissolve { from { opacity: 0; } }
+@keyframes reel-in-zoom { from { opacity: 0; scale: 1.06; } }
+
+/* Each picture's own slow camera move (app/story.css .st-camera), from when it comes in; it keeps going
+   under the next one as that comes in over it. */
+.home-reel-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.home-reel-shot[data-shot] .home-reel-picture {
+  animation: var(--reel-move) 16s cubic-bezier(0.37, 0, 0.3, 1) both;
+}
+.home-reel-stage[data-done] .home-reel-picture { animation-play-state: paused; }
+@keyframes reel-push-in { from { transform: scale(1.01); } to { transform: scale(1.07); } }
+@keyframes reel-pull-out { from { transform: scale(1.07); } to { transform: scale(1.01); } }
+@keyframes reel-pan-left { from { transform: scale(1.05) translate3d(1.5%, 0, 0); } to { transform: scale(1.05) translate3d(-1.5%, 0, 0); } }
+@keyframes reel-pan-right { from { transform: scale(1.05) translate3d(-1.5%, 0, 0); } to { transform: scale(1.05) translate3d(1.5%, 0, 0); } }
+@keyframes reel-rise { from { transform: scale(1.05) translate3d(0, -1.5%, 0); } to { transform: scale(1.05) translate3d(0, 1.5%, 0); } }
+
+/* Gizmo, in the band along the bottom of the picture as on the cards (home-stills.css .home-stills-puppet). */
+.home-reel-puppet {
+  --h: 38%;
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  width: 100%;
+  height: calc(var(--h) * 1.3333);
+  bottom: calc(5% - var(--h) * 0.0513);
+  pointer-events: none;
+  opacity: 0;
+  /* From his hill down to the pictures' bottom edge, in step with his walk to his side. */
+  transition: opacity 200ms ease, bottom 1100ms cubic-bezier(0.45, 0, 0.3, 1);
+}
+.home-reel-puppet[data-on] { opacity: 1; }
+/* At home, before his first picture, he stands up on his hill (its top is about 30% up the sky), not on
+   the bottom edge where he stands in the pictures. */
+.home-reel-stage[data-home] .home-reel-puppet { bottom: calc(24% - var(--h) * 0.0513); }
+
+/* The kid, out loud: a yellow bubble up top while they're saying it; once it's said and Gizmo answers, a
+   quieter dark one. */
+.home-reel-kid {
+  position: absolute;
+  z-index: 2;
+  top: 6%;
+  left: 50%;
+  display: inline-flex;
+  max-width: min(80%, 100% - 8rem);
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  padding: 0.65em 1.15em;
+  border-radius: 1.4em;
+  background: rgb(15 12 10 / 45%);
+  backdrop-filter: blur(8px);
+  color: #fffaf0;
+  font: 500 clamp(0.9rem, 1.3vw + 0.4rem, 1.35rem)/1.25 var(--font-montreal), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  translate: -50% 0;
+  opacity: 0.7;
+  scale: 0.92;
+  transition: background-color 300ms ease, color 300ms ease, opacity 300ms ease, scale 300ms ease;
+  animation: reel-kid 420ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+/* Gizmo's eye yellow in every story. */
+.home-reel-kid[data-now] { opacity: 1; scale: 1; background: #fdf802; color: #17130f; }
+@keyframes reel-kid { from { opacity: 0; translate: -50% -0.6rem; } }
+/* While they're saying it, the sound wave's bars rise and fall like a voice; once it's said they rest. */
+.home-reel-voice path { transform-box: fill-box; transform-origin: center; }
+.home-reel-kid[data-now] .home-reel-voice path { animation: reel-voice 760ms ease-in-out infinite alternate; }
+.home-reel-kid[data-now] .home-reel-voice path:nth-child(2) { animation-delay: -420ms; animation-duration: 640ms; }
+.home-reel-kid[data-now] .home-reel-voice path:nth-child(3) { animation-delay: -150ms; animation-duration: 820ms; }
+.home-reel-kid[data-now] .home-reel-voice path:nth-child(4) { animation-delay: -560ms; animation-duration: 580ms; }
+.home-reel-kid[data-now] .home-reel-voice path:nth-child(5) { animation-delay: -300ms; animation-duration: 700ms; }
+@keyframes reel-voice { from { scale: 1 0.35; } to { scale: 1 1; } }
+
+/* His line: the cards' caption (home-stills.css .home-stills-says), bigger, and on as soon as it's his turn. */
+.home-reel-line {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 6%;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+/* At home in the middle of his hill, his thinking dots just over his head. */
+.home-reel-stage[data-home] .home-reel-line { bottom: 64%; }
+.home-reel-says.home-stills-says {
+  position: static;
+  width: min(64%, 34rem);
+  transform: none;
+  font-size: clamp(0.85rem, 1vw + 0.45rem, 1.3rem);
+  animation-delay: 0ms;
+}
+/* Thinking: three dots in the caption's soft dark shape. */
+.home-reel-think {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 999px;
+  background: rgb(23 19 15 / 62%);
+}
+.home-reel-think i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #fffaf0;
+  animation: reel-dot 900ms ease-in-out infinite;
+}
+.home-reel-think i:nth-child(3) { animation-delay: 150ms; }
+.home-reel-think i:nth-child(4) { animation-delay: 300ms; }
+@keyframes reel-dot { 50% { translate: 0 -0.35rem; opacity: 0.5; } }
+
+.home-reel-close:focus-visible, .home-reel-sound:focus-visible {
+  outline: 2px solid #fffaf0;
+  outline-offset: 3px;
+}
+
+/* Phones held upright: the story taller than it is wide, so Gizmo and his words aren't tiny. */
+/* On a phone, a swipe instead, as on the fan. */
+@media (max-width: 640px) {
+  .home-reel-arrow { display: none; }
+  .home-reel-box { width: min(100%, 72rem, (100dvh - 4rem) * 1.6); }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .home-reel-box { width: min(100%, (100dvh - 4rem) * 0.75); }
+  .home-reel-stage { aspect-ratio: 0.75; }
+  .home-reel-puppet { --h: 26%; }
+  /* His line at the bottom, in the room beside him: right of him when he's on the left, left of him
+     when he's on the right. */
+  .home-reel-line { inset: auto 4% 5% 36%; justify-items: end; }
+  .home-reel-stage[data-side="right"] .home-reel-line { inset: auto 36% 5% 4%; justify-items: start; }
+  .home-reel-says.home-stills-says { width: 100%; line-height: 1.4; }
+  /* At home in the middle, his thinking dots just over his head. */
+  .home-reel-stage[data-home] .home-reel-line { inset: auto 0 52%; justify-items: center; }
+  /* The kid's question up in the top left, clear of the two icons. */
+  .home-reel-kid { top: 0.75rem; left: 0.75rem; max-width: calc(100% - 8.25rem); translate: none; animation-name: reel-kid-phone; }
+}
+@keyframes reel-kid-phone { from { opacity: 0; translate: 0 -0.6rem; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-reel-kid[data-now] .home-reel-voice path { animation: none; }
+  .home-reel[open], .home-reel-box, .home-reel-kid, .home-reel-shot[data-shot] .home-reel-picture { animation: none; }
+  /* No camera moves, and each new picture a quick fade. */
+  .home-reel-shot[data-shot="front"][data-entrance] { animation: reel-in-dissolve 250ms ease both; }
+  .home-reel-think i { animation-duration: 2s; }
+}

@@ -2,6 +2,8 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  // React's newer JSX (only gizmo-stories/ uses JSX: Gizmo's stories, from his Next site)
+  esbuild: { jsx: "automatic" },
   build: {
     target: "es2020",
     rollupOptions: {
@@ -12,6 +14,7 @@ export default defineConfig({
         icecream: resolve(import.meta.dirname, "icecream/index.html"),
         archive: resolve(import.meta.dirname, "archive/index.html"),
         pluck: resolve(import.meta.dirname, "pluck/index.html"),
+        "gizmo-stories": resolve(import.meta.dirname, "gizmo-stories/index.html"),
       },
     },
   },
