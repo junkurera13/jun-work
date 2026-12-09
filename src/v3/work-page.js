@@ -101,7 +101,7 @@ const SLATE = `
         <figure class="work-piece work-mark"><span class="slate-mark" role="img" aria-label="Slate 1"><span>slate</span><span>1</span></span></figure>
       </div>
     </div>
-    <figure class="work-piece">${img("/slate/home.webp", 1920, 1200, "Slate's home screen: Slate's widget in the middle, with the widgets it made scattered around it: a daily verse, a book in progress, a flight, the song playing, a dictation recorder, a whiteboard shared with Slate, a ryokan deposit read from email, and a cherry blossom forecast for the trip")}</figure>
+    <figure class="work-piece">${img("/slate/home.webp", 1920, 1200, "Slate's home screen in dark mode: Slate's widget in the middle, with the widgets it made scattered around it: a daily verse, a book in progress, a flight, the song playing, a dictation recorder, a whiteboard shared with Slate, a ryokan deposit read from email, and a cherry blossom forecast for the trip")}</figure>
     <div class="work-pair">
       <figure class="work-piece">${video("/slate/agent-widget.mp4", 720, 720, "Slate's widget while it works: light rolls off its edges and its computer button glows green", "/slate/agent-widget-poster.webp")}</figure>
       <figure class="work-piece work-slate-dream" role="img" aria-label="Slate's Dreaming widget: each night a liquid-metal glow morphs while Slate reads back over the day, updates its memory, and finds things to do"><div class="wp-dream-tile"></div></figure>
