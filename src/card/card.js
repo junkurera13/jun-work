@@ -5,6 +5,7 @@
 // moves. One card per designer = one face; this stays put.
 
 import { CARD_ASPECT, placeholderFace } from "./face.js";
+import { pixelRatioFor } from "../render/zoom.js";
 
 const VERT = `#version 300 es
 in vec2 aPos;          // -1..1 across the card
@@ -248,7 +249,7 @@ export function mountCard(host, { face = placeholderFace() } = {}) {
   let dpr = 1;
 
   const resize = () => {
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = pixelRatioFor(canvas, 2);
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) {

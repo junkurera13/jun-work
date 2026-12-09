@@ -6,6 +6,7 @@
 
 import fragSrc from "./anvil.frag.glsl?raw";
 import { playAnvilShot, playCylinderTick } from "./sound.js";
+import { pixelRatioFor } from "../render/zoom.js";
 
 const VERT = `#version 300 es
 layout(location = 0) in vec2 aPos;
@@ -199,7 +200,7 @@ export function mountAnvil(host) {
 
   const resize = () => {
     // Cap DPR cleanly for smooth 60fps raymarching on high-DPI displays
-    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    const dpr = pixelRatioFor(canvas, 1.5);
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) {

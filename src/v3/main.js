@@ -334,6 +334,8 @@ function aboutWidget() {
 }
 
 const stack = document.querySelector(".stack");
+const phone = matchMedia("(max-width: 760px)");
+const inGrid = () => stack.classList.contains("stack--grid");
 const tabs = document.querySelectorAll(".tab");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -348,19 +350,48 @@ let switchToken = 0;
 let tabAnims = [];
 let unmounts = []; // stops the live pieces when the tab changes
 let lazyObserver = null;
+let pendingMounts = new Map(); // widgets waiting to come near the screen before mounting
+const stops = new WeakMap(); // each mounted widget's stop
+let repeats = []; // copies of the list the row adds when it's too short to loop
+const slots = new WeakMap(); // each widget's place in its tab's list, copies included
 let stackGap = 0;
 
+// The list runs down the page or across it (the layout button). These
+// say which way, so the endless wrap, the lazy mounts and the centring
+// all follow it. Down, the window scrolls; across, the list scrolls itself.
+let row = false;
+const along = (r) => (row ? { start: r.left, end: r.right, mid: r.left + r.width / 2 } : { start: r.top, end: r.bottom, mid: r.top + r.height / 2 });
+const viewLength = () => (row ? innerWidth : innerHeight);
+const lengthOf = (el) => {
+  if (!row) return el.offsetHeight;
+  const style = getComputedStyle(el); // across, PLAY pieces carry side margins for their spill
+  return el.offsetWidth + parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+};
+const scrollAlong = (d) => (row ? stack.scrollBy({ left: d, behavior: "instant" }) : scrollBy({ top: d, behavior: "instant" }));
+const centreOn = (el) => el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+// Put a widget in place, let the endless wrap fill in around it, and put it
+// in place again. Near the start of a fresh list the first go can't scroll
+// far enough back (the scroll stops at 0) and the wrap keeps whatever offset
+// that left, so without the second go the widget sits off-centre.
+function settle(place) {
+  place();
+  loop();
+  place();
+  loop();
+}
+
 function syncGap() {
-  stackGap = parseFloat(getComputedStyle(stack).rowGap) || 0;
+  const style = getComputedStyle(stack);
+  stackGap = parseFloat(row ? style.columnGap : style.rowGap) || 0;
 }
 
 function buildEntries(name) {
   if (name === "play") {
     const playItems = PLAY.map((item) => ({ li: playWidget(item), mount: item.mount }));
     const [choc, card, anvil, sword] = playItems;
-    // Mixed up so 3D pieces and flat toys take turns. The about card stays
-    // fourth, where it sits when switching over from WORK.
-    const entries = [keysEntry(), anvil, heatDotsEntry(), sharedAbout, bubbleWrapEntry(), choc, winErrorEntry(), pluckBarEntry(), card, widgetDockEntry(), omuriceEntry(), sword, agentCardsEntry()];
+    // All at once in a grid that fits the screen (no about card), mixed up
+    // so 3D pieces and flat toys take turns.
+    const entries = [keysEntry(), anvil, heatDotsEntry(), bubbleWrapEntry(), choc, winErrorEntry(), pluckBarEntry(), card, widgetDockEntry(), omuriceEntry(), sword, agentCardsEntry()];
     return entries.map((e) => (e.li ? e : { li: e }));
   }
   return [
@@ -378,12 +409,12 @@ function mountStaggered(entries, token) {
 
   const near = [];
   const deferred = new Map();
-  const nearCutoff = innerHeight * 1.05;
+  pendingMounts = deferred;
+  const nearCutoff = viewLength() * 1.05;
 
   for (const e of entries) {
     if (!e.mount) continue;
-    const r = e.li.getBoundingClientRect();
-    const dist = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+    const dist = Math.abs(along(e.li.getBoundingClientRect()).mid - viewLength() / 2);
     if (dist <= nearCutoff) near.push({ ...e, dist });
     else deferred.set(e.li, e);
   }
@@ -392,7 +423,10 @@ function mountStaggered(entries, token) {
   const mountOne = (entry) => {
     if (token !== switchToken) return;
     const stop = entry.mount(entry.li);
-    if (stop) unmounts.push(stop);
+    if (stop) {
+      unmounts.push(stop);
+      stops.set(entry.li, stop);
+    }
   };
 
   const next = () => {
@@ -419,7 +453,8 @@ function mountStaggered(entries, token) {
           lazyObserver = null;
         }
       },
-      { rootMargin: "320px 0px" }
+      // across, the list clips its own widgets, so it is the root to watch
+      row ? { root: stack, rootMargin: "0px 320px" } : { rootMargin: "320px 0px" }
     );
     for (const li of deferred.keys()) lazyObserver.observe(li);
   }
@@ -428,7 +463,8 @@ function mountStaggered(entries, token) {
 async function show(name) {
   if (name === activeTab) return;
   const initial = activeTab === null;
-  const dir = name === "play" ? 1 : -1;
+  const order = [...tabs].map((t) => t.dataset.tab);
+  const dir = order.indexOf(name) > order.indexOf(activeTab) ? 1 : -1;
   activeTab = name;
   const token = ++switchToken;
 
@@ -443,13 +479,16 @@ async function show(name) {
   }
 
   const aboutRect = sharedAbout.getBoundingClientRect();
-  const anchorAbout = !initial && sharedAbout.isConnected && aboutRect.bottom > 80 && aboutRect.top < innerHeight - 80;
+  const aboutSpan = along(aboutRect);
+  const anchorAbout = !initial && sharedAbout.isConnected && aboutSpan.end > 80 && aboutSpan.start < viewLength() - 80;
+  // tabs slide sideways in the column and up and down in the row
+  const slide = (px) => (row ? `translateY(${px}px)` : `translateX(${px}px)`);
 
   if (!initial) {
     const outgoing = [...stack.children].filter((el) => !(anchorAbout && el === sharedAbout));
     const exitFrames = reduceMotion
       ? [{ opacity: 1 }, { opacity: 0 }]
-      : [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dir * 32}px) scale(0.97)`, opacity: 0 }];
+      : [{ transform: "none", opacity: 1 }, { transform: `${slide(-dir * 32)} scale(0.97)`, opacity: 0 }];
     const exitOpts = { duration: reduceMotion ? 110 : 140, easing: EASE_OUT, fill: "forwards" };
     tabAnims = outgoing.map((el) => el.animate(exitFrames, exitOpts));
     await Promise.all(tabAnims.map((a) => a.finished.catch(() => {})));
@@ -474,26 +513,33 @@ async function show(name) {
     }
   }
   stack.classList.toggle("stack--play", play);
+  // PLAY is a grid that fits the screen, except on a phone, where every
+  // piece would be too small to play with: there it's a list, like WORK's
+  stack.classList.toggle("stack--grid", play && !phone.matches);
+  document.documentElement.dataset.tab = name;
   stack.replaceChildren(...entries.map((e) => e.li));
+  entries.forEach((e, i) => slots.set(e.li, i));
+  sizeGrid();
+  repeats = [];
   syncGap();
   for (const { li } of entries) if (!li.classList.contains("widget--bare")) fitShape(li);
+  entries.push(...fillRow());
 
-  if (anchorAbout) {
-    const dy = sharedAbout.getBoundingClientRect().top - aboutRect.top;
-    if (Math.abs(dy) > 0.5) scrollBy(0, dy);
-  } else {
-    sharedAbout.scrollIntoView({ block: "center" });
-  }
-  loop();
+  // PLAY's list has no about card: it opens on its first piece
+  const opener = sharedAbout.isConnected ? sharedAbout : stack.firstElementChild;
+  settle(() => {
+    if (!anchorAbout) return opener && centreOn(opener);
+    const d = along(sharedAbout.getBoundingClientRect()).start - aboutSpan.start;
+    if (Math.abs(d) > 0.5) scrollAlong(d);
+  });
 
   if (!initial) {
     const entering = [...stack.children].filter((el) => !(anchorAbout && el === sharedAbout));
     const enterFrames = reduceMotion
       ? [{ opacity: 0 }, { opacity: 1 }]
-      : [{ transform: `translateX(${dir * 38}px) scale(0.96)`, opacity: 0 }, { transform: "none", opacity: 1 }];
+      : [{ transform: `${slide(dir * 38)} scale(0.96)`, opacity: 0 }, { transform: "none", opacity: 1 }];
     tabAnims = entering.map((el) => {
-      const r = el.getBoundingClientRect();
-      const dist = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+      const dist = Math.abs(along(el.getBoundingClientRect()).mid - viewLength() / 2);
       const delay = reduceMotion ? 0 : Math.min(105, Math.round(dist / 260) * 35);
       return el.animate(enterFrames, {
         duration: reduceMotion ? 150 : 280,
@@ -517,33 +563,125 @@ async function show(name) {
 // the far end are moved over to it, and the page scrolls by just as much,
 // so nothing on screen moves. (Moving a widget keeps its 3D piece running.)
 const BUFFER = 160; // px kept past each edge of the screen
+// PLAY's grid: as many across as fit the screen's shape, and one zoom
+// for every widget so the tallest fits its cell. Widgets are measured at
+// their own size (--col wide, --r of that tall); the 3D pieces' stages
+// spill past that, but mostly as empty canvas.
+// the 3D pieces' boxes are 1.25 tall (PLAY_H), but what's drawn in them is
+// shorter, so a row is fitted to a little over a square
+const TALLEST = 1.05;
+function sizeGrid() {
+  if (!inGrid()) return;
+  const n = stack.children.length;
+  const portrait = innerHeight > innerWidth;
+  const cols = portrait ? 3 : Math.min(4, n);
+  const rows = Math.ceil(n / cols);
+  // shifted up a little into the room the hidden note buttons leave; the
+  // rows keep the same height, so nothing changes size
+  const padTop = portrait ? 96 : 112;
+  const padBottom = portrait ? 104 : 104;
+  const padX = portrait ? 12 : 48;
+  const col = Math.min(380, innerWidth - 32); // --col (v3.css), unzoomed
+  const cellW = (innerWidth - 2 * padX) / cols;
+  const cellH = (innerHeight - padTop - padBottom) / rows;
+  const zoom = Math.min((cellW / col) * 0.92, cellH / (col * TALLEST));
+  const vars = { "--grid-cols": cols, "--grid-rows": rows, "--grid-zoom": zoom.toFixed(3), "--grid-pad-top": `${padTop}px`, "--grid-pad-bottom": `${padBottom}px`, "--grid-pad-x": `${padX}px` };
+  for (const [k, v] of Object.entries(vars)) stack.style.setProperty(k, v);
+}
+
+function canLoop() {
+  if (inGrid()) return false; // the grid fits the screen: nothing to wrap
+  const kids = [...stack.children];
+  if (kids.length < 2) return false;
+  const total = along(kids.at(-1).getBoundingClientRect()).end - along(kids[0].getBoundingClientRect()).start;
+  return total >= viewLength() + 2 * BUFFER + Math.max(...kids.map(lengthOf));
+}
+
+// Across, WORK's few cards don't reach past both sides of a wide screen,
+// so they couldn't loop: the row adds whole copies of the list (with its
+// own about card) until they do. Returns the new entries, to be mounted.
+function fillRow() {
+  const added = [];
+  for (let sets = 0; row && activeTab && !inGrid() && !canLoop() && sets < 4; sets++) {
+    const fresh = buildEntries(activeTab).map((e) => (e.li === sharedAbout ? { li: aboutWidget() } : e));
+    fresh.forEach((e, i) => slots.set(e.li, i));
+    // the endless wrap has usually turned the list round by now, so the
+    // copy starts where the list does: the order runs on unbroken across
+    // the join, with no widget twice in a row
+    const turn = slots.get(stack.firstElementChild) ?? 0;
+    const copy = [...fresh.slice(turn), ...fresh.slice(0, turn)];
+    for (const { li } of copy) {
+      if (!li.classList.contains("widget--bare")) {
+        shaped(li);
+        jelly(li);
+      }
+    }
+    stack.append(...copy.map((e) => e.li));
+    for (const { li } of copy) if (!li.classList.contains("widget--bare")) fitShape(li);
+    repeats.push(...copy.map((e) => e.li));
+    added.push(...copy);
+  }
+  return added;
+}
+
+function dropRepeats() {
+  for (const li of repeats) {
+    stops.get(li)?.();
+    pendingMounts.delete(li);
+    lazyObserver?.unobserve(li);
+    unshaped(li);
+    li.remove();
+  }
+  repeats = [];
+}
+
 function loop() {
   const gap = stackGap;
   // too few widgets to fill the screen, both buffers and one more widget:
   // it can't wrap without showing the seam (or juggling the same widget
   // back and forth), so it just scrolls normally
-  const kids = [...stack.children];
-  if (kids.length < 2) return;
-  const total = kids.at(-1).getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top;
-  if (total < innerHeight + 2 * BUFFER + Math.max(...kids.map((k) => k.offsetHeight))) return;
+  if (!canLoop()) return;
+  const view = viewLength();
   for (let moves = 0; moves < stack.children.length; moves++) {
     const first = stack.firstElementChild;
     const last = stack.lastElementChild;
     if (!first || first === last) return;
-    if (last.getBoundingClientRect().bottom < innerHeight + BUFFER) {
-      const h = first.offsetHeight + gap;
+    if (along(last.getBoundingClientRect()).end < view + BUFFER) {
+      const h = lengthOf(first) + gap;
       stack.append(first);
-      scrollBy(0, -h);
-    } else if (first.getBoundingClientRect().top > -BUFFER) {
-      const h = last.offsetHeight + gap;
+      scrollAlong(-h);
+    } else if (along(first.getBoundingClientRect()).start > -BUFFER) {
+      const h = lengthOf(last) + gap;
       stack.prepend(last);
-      scrollBy(0, h);
+      scrollAlong(h);
     } else return;
   }
 }
 addEventListener("scroll", loop, { passive: true });
+stack.addEventListener("scroll", loop, { passive: true });
+// across, a mouse wheel's up and down turns into left and right
+stack.addEventListener(
+  "wheel",
+  (e) => {
+    if (!row || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerWidth : 1;
+    stack.scrollBy({ left: e.deltaY * unit, behavior: "instant" });
+  },
+  { passive: false }
+);
+// turning a tablet or resizing past a phone's width: PLAY is built again,
+// as a grid or a list to suit
+phone.addEventListener("change", () => {
+  if (activeTab !== "play") return;
+  activeTab = mountedTab = null;
+  show("play");
+});
 addEventListener("resize", () => {
   syncGap();
+  sizeGrid();
+  const added = fillRow();
+  if (added.length) mountStaggered([...pendingMounts.values(), ...added], switchToken);
   loop();
 });
 
@@ -575,6 +713,119 @@ function applyBackground(index) {
 applyBackground(0);
 bgBtn?.addEventListener("click", () => applyBackground(bgIndex + 1));
 
+// The layout button: the list down the page (column) or across it (row).
+// The widget nearest the middle stays in the middle as it turns.
+const LAYOUTS = [
+  { id: "column", label: "Vertical list" },
+  { id: "row", label: "Horizontal row" },
+];
+const layoutBtn = document.querySelector(".note-layout");
+let layoutIndex = 0;
+let layoutAnim = null;
+
+function labelLayout() {
+  const next = LAYOUTS[(layoutIndex + 1) % LAYOUTS.length];
+  layoutBtn?.setAttribute("aria-label", `Layout: ${LAYOUTS[layoutIndex].label}. Switch to ${next.label}`);
+}
+
+function middleWidget() {
+  let best = sharedAbout;
+  let bestDist = Infinity;
+  for (const li of stack.children) {
+    const dist = Math.abs(along(li.getBoundingClientRect()).mid - viewLength() / 2);
+    if (dist < bestDist) [best, bestDist] = [li, dist];
+  }
+  return best;
+}
+
+// Turning, the about card holds still and the rest glide into place around
+// it: the cards above it come down to its left, the ones below come up to
+// its right (and back again). Each card is measured where it is, the layout
+// switches, and it's drawn moving from the old spot to the new one.
+const GLIDE = "cubic-bezier(0.32, 0.72, 0, 1)";
+let layoutAnims = [];
+
+function onScreen(r, margin = 40) {
+  return r.right > -margin && r.left < innerWidth + margin && r.bottom > -margin && r.top < innerHeight + margin;
+}
+
+async function applyLayout(index) {
+  const aboutVisible = sharedAbout.isConnected && onScreen(sharedAbout.getBoundingClientRect(), -40);
+  const focus = aboutVisible ? sharedAbout : middleWidget();
+  layoutIndex = index % LAYOUTS.length;
+  labelLayout();
+  const token = {};
+  layoutAnim = token;
+  for (const a of layoutAnims) a.cancel();
+  layoutAnims = [];
+  const toRow = LAYOUTS[layoutIndex].id === "row";
+
+  // the copies only exist to fill the row: back to the column, they fade
+  // out first, then the rest regroup
+  if (!toRow && !reduceMotion) {
+    const fades = repeats
+      .filter((li) => onScreen(li.getBoundingClientRect()))
+      .map((li) => li.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(0.94)" }], { duration: 160, easing: EASE_OUT, fill: "forwards" }));
+    if (fades.length) {
+      layoutAnims = fades;
+      await Promise.all(fades.map((a) => a.finished.catch(() => {})));
+      if (layoutAnim !== token) return;
+      layoutAnims = [];
+    }
+  }
+
+  const before = new Map();
+  for (const li of stack.children) before.set(li, li.getBoundingClientRect());
+
+  row = toRow;
+  if (row) document.documentElement.dataset.layout = "row";
+  else document.documentElement.removeAttribute("data-layout");
+  syncGap();
+  // copies made to fill the row go when it turns back into the column
+  const added = row ? fillRow() : (dropRepeats(), []);
+  const anchor = repeats.includes(focus) ? sharedAbout : focus;
+  settle(() => centreOn(anchor));
+  // the lazy widgets still waiting are watched again, against the new scroller
+  if (pendingMounts.size || added.length) mountStaggered([...pendingMounts.values(), ...added], switchToken);
+
+  if (reduceMotion) return;
+  // a card from far off the screen starts just past its edge, not miles away
+  const reachX = innerWidth * 0.75;
+  const reachY = innerHeight * 0.75;
+  const kids = [...stack.children];
+  const at = kids.indexOf(anchor);
+  kids.forEach((li, i) => {
+    const now = li.getBoundingClientRect();
+    const was = before.get(li);
+    if (!was) {
+      // a copy new to the row: it settles in as the others arrive
+      if (onScreen(now)) {
+        layoutAnims.push(li.animate([{ opacity: 0, transform: "scale(0.92)" }, { opacity: 1, transform: "none" }], { duration: 520, delay: 180, easing: GLIDE, fill: "backwards" }));
+      }
+      return;
+    }
+    if (!onScreen(now) && !onScreen(was)) return;
+    const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+    const dx = clamp(was.left + was.width / 2 - (now.left + now.width / 2), reachX);
+    const dy = clamp(was.top + was.height / 2 - (now.top + now.height / 2), reachY);
+    if (Math.hypot(dx, dy) < 1) return;
+    // the anchor's neighbours lead, the ones further out follow a beat behind
+    const delay = Math.min(3, Math.abs(i - at)) * 30;
+    layoutAnims.push(
+      li.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }], {
+        duration: 680,
+        delay,
+        easing: GLIDE,
+        fill: "backwards",
+        composite: "add", // on top of the card's own wobble (jelly)
+      })
+    );
+  });
+}
+
+labelLayout();
+layoutBtn?.addEventListener("click", () => applyLayout(layoutIndex + 1));
+
 for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.tab));
 show("work");
 
@@ -587,10 +838,9 @@ const arrive = () => (arrived = true);
 for (const type of ["touchstart", "pointerdown", "wheel", "keydown"]) addEventListener(type, arrive, { capture: true, passive: true, once: true });
 function centreAbout() {
   if (arrived || activeTab !== "work" || !sharedAbout.isConnected) return;
-  const box = sharedAbout.getBoundingClientRect();
-  const visible = visualViewport?.height ?? innerHeight;
-  const dy = box.top + box.height / 2 - visible / 2;
-  if (Math.abs(dy) > 1) scrollBy(0, dy);
+  const visible = row ? innerWidth : (visualViewport?.height ?? innerHeight);
+  const d = along(sharedAbout.getBoundingClientRect()).mid - visible / 2;
+  if (Math.abs(d) > 1) scrollAlong(d);
 }
 requestAnimationFrame(() => requestAnimationFrame(centreAbout));
 addEventListener("load", centreAbout);

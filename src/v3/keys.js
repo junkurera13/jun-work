@@ -6,6 +6,7 @@
 // procedural thocky mechanical switch Web Audio.
 
 import { getAudioContext, soundOn } from "../sound-setting.js";
+import { pixelRatioFor } from "../render/zoom.js";
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -529,7 +530,8 @@ async function buildScene() {
   ]);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(innerWidth <= 760 ? 1.4 : 1.75, devicePixelRatio || 1));
+  const pixelCap = innerWidth <= 760 ? 1.4 : 1.75;
+  renderer.setPixelRatio(pixelRatioFor(null, pixelCap));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.94;
   renderer.shadowMap.enabled = true;
@@ -1057,6 +1059,9 @@ async function buildScene() {
     attach(stageEl, quip) {
       host = stageEl;
       quipEl = quip;
+      // the scene is built once, before it has a home: sharpness is set for
+      // the stage it lands on (zoomed down in PLAY's grid)
+      renderer.setPixelRatio(pixelRatioFor(host, pixelCap));
       shown = false;
       inView = true;
       host.append(canvas);

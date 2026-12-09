@@ -216,17 +216,22 @@ html[data-bg="dark"] .bg-layer--dark {
 .note span:nth-child(3) {
   margin-top: 4px;
 }
+.note-controls {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0 0 58px;
+}
 .note-dot {
   position: relative;
   display: block;
   width: 24px;
   height: 24px;
-  margin: 6px 0 0 58px;
+  margin: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #111;
-  box-shadow: inset 0 0 0 0 transparent;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px #111;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 180ms var(--ease-out), background-color 320ms var(--ease-out), box-shadow 320ms var(--ease-out);
@@ -242,11 +247,11 @@ html[data-bg="grid"] .note-dot {
     #f6f2e9;
   box-shadow: inset 0 0 0 1.5px #161512;
 }
+/* Obsidian: the page's own dark inside a light ring, like the layout button */
 html[data-bg="dark"] .note-dot {
-  background: radial-gradient(circle at 36% 28%, #f6f6f8 0%, #cfd2d8 58%, #969ba4 100%);
-  box-shadow:
-    inset 0 1px 1px rgb(255 255 255 / 0.85),
-    0 3px 10px -2px rgb(0 0 0 / 0.65);
+  color: inherit;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 @media (hover: hover) and (pointer: fine) {
   .note-dot:hover {
@@ -266,6 +271,66 @@ html[data-bg="dark"] .note-dot {
   }
 }
 
+/* the layout button, beside the dot: three bars that lie down the way the
+   list runs, stacked for the column and stood up side by side for the row */
+.note-layout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 320ms var(--ease-out), scale 180ms var(--ease-out);
+}
+.note-layout::after {
+  content: "";
+  position: absolute;
+  inset: -10px -4px;
+}
+.note-layout i {
+  display: block;
+  width: 10px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition: transform 320ms var(--ease-out);
+}
+.note-layout i:nth-child(2) {
+  width: 7px;
+  transform: translateX(-1.5px);
+}
+html[data-layout="row"] .note-layout {
+  transform: rotate(90deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .note-layout:hover {
+    scale: 1.12;
+  }
+}
+.note-layout:active {
+  scale: 0.88;
+}
+.note-layout:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-layout,
+  .note-layout i {
+    transition-duration: 0.01ms;
+  }
+}
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -277,6 +342,138 @@ html[data-bg="dark"] .note-dot {
 }
 .stack--play {
   gap: calc(var(--col) * 0.19);
+}
+
+/* The row layout (the layout button, main.js): the same widgets side by
+   side across the middle of the screen. The page itself can't scroll
+   sideways (html and body clip it), so the list is its own scroller,
+   pinned over the whole screen, fading out at both sides. */
+html[data-layout="row"] .stack {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 36px;
+  padding: 0 48px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+html[data-layout="row"] .stack::-webkit-scrollbar {
+  display: none;
+}
+html[data-layout="row"] .stack > * {
+  flex: none;
+  width: var(--col);
+}
+/* the PLAY pieces' stages are --spill times their slot's width: across,
+   the slot widens by that much so a piece can't draw over its neighbour */
+html[data-layout="row"] .stack > .widget--bare {
+  margin-inline: calc(var(--col) * (var(--spill, 1) - 1) / 2);
+}
+/* down the page, each WORK card's own height (--r) reads fine; side by
+   side the steps show, so across they share one height, a little under
+   the about card's. The about card (glass) and Gizmo 1 (bare, a 3D
+   device) keep their own. */
+html[data-layout="row"] .stack:not(.stack--play, .stack--grid) > .widget:not(.widget--bare, .widget--glass) {
+  height: calc(var(--col) * 0.98);
+}
+/* too few to fill the screen: they sit together in the middle */
+html[data-layout="row"] .stack > :first-child {
+  margin-left: auto;
+}
+html[data-layout="row"] .stack > :last-child {
+  margin-right: auto;
+}
+html[data-layout="row"] .stack--play {
+  gap: 48px;
+}
+
+/* PLAY: every piece at once, in a grid that fits the screen, between
+   the note at the top and the tabs at the bottom; nothing scrolls. Each
+   widget keeps its own size and is zoomed down as a whole to fit a cell
+   (main.js: sizeGrid sets --grid-zoom and the column and row counts), so
+   the flat widgets with fixed sizes shrink just like the 3D pieces. It
+   wins over either layout (column or row). */
+html .stack.stack--grid {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--grid-rows, 3), minmax(0, 1fr));
+  place-items: center;
+  gap: 0;
+  padding: var(--grid-pad-top, 140px) var(--grid-pad-x, 48px) var(--grid-pad-bottom, 96px);
+  overflow: hidden;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html .stack.stack--grid > .widget {
+  width: var(--col);
+  margin: 0;
+  zoom: calc(var(--grid-zoom, 0.5) * var(--grid-trim, 1));
+}
+/* a few read big next to the rest at the grid's shared zoom: a touch smaller */
+html .stack.stack--grid > .widget--keys,
+html .stack.stack--grid > [aria-label^="Amplified Anvil"],
+html .stack.stack--grid > .widget--bubble-wrap,
+html .stack.stack--grid > .widget--omurice {
+  --grid-trim: 0.86;
+}
+html .stack.stack--grid > .widget.widget--smaller {
+  height: calc(var(--col) * var(--r));
+}
+/* The Slate card's stage (card.js listens on it: tilt on hover, flip on
+   click) is a box well past the card, and caught clicks meant for its
+   neighbours, like the bubble wrap's last row above it in PLAY. The stage
+   lets the pointer through, and a smaller box over the card, drawn by the
+   stage itself, takes it instead, so the card's own listeners still hear. */
+.widget--play[aria-label^="Slate card"] .play-stage {
+  pointer-events: none;
+}
+.widget--play[aria-label^="Slate card"] .play-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  /* the card as drawn, with a little room for its tilt */
+  inset: 18% 18% 22% 16%;
+  pointer-events: auto;
+}
+/* the background and layout buttons are for WORK: PLAY has no use for
+   them */
+.note-controls {
+  transition: opacity 200ms var(--ease-out), visibility 0s;
+}
+html[data-tab="play"] .note-controls {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms var(--ease-out), visibility 0s 200ms;
+}
+/* PLAY's page (a test): the favicon's yellow, with the same grain, whatever
+   background WORK was set to */
+html[data-tab="play"] {
+  --page: #efff47;
+  --ink: #111;
+  --ink-muted: rgb(17 17 17 / 0.6);
+  --edge-wash: rgb(239 255 71 / 0.78);
+  --backdrop: rgb(226 240 60 / 0.72);
+}
+html[data-tab="play"] body::before {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    #efff47;
+}
+html[data-tab="play"] .bg-layers {
+  display: none;
+}
+/* the top and bottom blur would sit over the first and last rows */
+html:has(.stack--grid) .edge {
+  display: none;
 }
 
 .widget {
@@ -395,6 +592,7 @@ html[data-bg="dark"] .note-dot {
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.04em;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 180ms ease, transform 120ms var(--ease-out);
@@ -537,11 +735,16 @@ html[data-bg="dark"] .tab[aria-selected="false"] {
 .widget--cast .bulge {
   z-index: 1;
 }
+/* sized for the card's own height (--r 1.1) even when the row makes the
+   card shorter: a shorter box would shrink the photo and bring the
+   headline's edge in from the left, so instead it's trimmed top and bottom */
 .cast-hero {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(var(--col) * 1.1);
+  translate: 0 -50%;
   object-fit: cover;
   object-position: 54% 50%;
   pointer-events: none;
