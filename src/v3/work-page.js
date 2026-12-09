@@ -197,6 +197,20 @@ const PAGES = {
   "widget--cast": { html: CAST },
 };
 
+// a project's page (by its card) on its own, in a scrolling sheet in el: what
+// a card opens in the vertical list (a phone's), in a panel with an x, rather
+// than the tiles and the page rising under them. Its head tops the work, and
+// it starts straight away (Gizmo switches on as on his page, once a visit).
+// Returns what stops it, once the panel closes.
+export function mountProject(el, li, pixelRatio) {
+  const key = li && Object.keys(PAGES).find((k) => li.classList.contains(k));
+  if (!key) return () => {};
+  el.innerHTML = `<div class="work-sheet">${PAGES[key].html}</div>`;
+  const running = PAGES[key].mount?.(el.querySelector(".work-project"), pixelRatio) ?? null;
+  running?.live(true);
+  return () => running?.stop();
+}
+
 export function workPage({ pixelRatio }) {
   const layer = document.createElement("section");
   layer.className = "work-page";

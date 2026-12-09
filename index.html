@@ -17,6 +17,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Limelight&family=Luckiest+Guy&family=Michroma&family=Special+Elite&family=Ultra&display=swap" rel="stylesheet" />
+    <!-- phones start in the vertical list (the row's shrink into tiles needs a
+         wide screen to be worth it); set before the page draws, so the row
+         never shows first -->
+    <script>
+      if (matchMedia("(max-width: 760px)").matches) document.documentElement.removeAttribute("data-layout");
+    </script>
     <link rel="stylesheet" href="/src/v3/v3.css" />
     <script type="module" src="/src/v3/main.js"></script>
   </head>

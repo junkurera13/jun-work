@@ -20,7 +20,7 @@ import { winErrorEntry } from "./win-error.js";
 import { widgetDockEntry } from "./widget-dock.js";
 import { bubbleWrapEntry, warmBubbleWrap } from "./bubble-wrap.js";
 import { pluckBarEntry } from "./pluck-bar.js";
-import { workPage } from "./work-page.js";
+import { workPage, mountProject } from "./work-page.js";
 
 // On WORK, right under the about card: the live Gizmo 1, with no card
 // behind it. The device, PTT bar and all, is exactly the widget's width.
@@ -63,12 +63,20 @@ function opens(li, panel, onOpen) {
   });
 }
 
-// A WORK project's card: clicked, it picks that project and scrolls WORK
-// down into it (the cards shrink into tiles and its page rises in: see
-// openProject, by updateShrink), with the pointer cursor to say so.
+// A WORK project's card: clicked in the row, it picks that project and
+// scrolls WORK down into it (the cards shrink into tiles and its page rises
+// in: see openProject, by updateShrink); in the vertical list (a phone's),
+// where there's no room for a strip of tiles, it opens a panel out of itself
+// with the project's page in it, and an x. The pointer cursor says so.
 function project(li) {
   li.classList.add("widget--opens");
-  li.addEventListener("click", () => openProject(li));
+  li.addEventListener("click", () => openWork(li));
+}
+function openWork(li) {
+  if (row) return openProject(li);
+  let stop = null;
+  openPanel(li, { label: li.getAttribute("aria-label") ?? "", onClose: () => stop?.() });
+  stop = mountProject(document.querySelector(".panel-body"), li, gizmoPixelRatio());
 }
 
 // On WORK, under the Gizmo: Slate, a dark grey stone card (v3.css).
@@ -354,7 +362,8 @@ let stackGap = 0;
 // The list runs down the page or across it (the layout button). These
 // say which way, so the endless wrap, the lazy mounts and the centring
 // all follow it. Down, the window scrolls; across, the list scrolls itself.
-// the page starts in whichever layout index.html sets (the row, for now)
+// the page starts in whichever layout index.html sets (the row; on a phone,
+// the vertical list)
 let row = document.documentElement.dataset.layout === "row";
 const along = (r) => (row ? { start: r.left, end: r.right, mid: r.left + r.width / 2 } : { start: r.top, end: r.bottom, mid: r.top + r.height / 2 });
 const viewLength = () => (row ? innerWidth : innerHeight);
@@ -392,7 +401,7 @@ function buildEntries(name) {
     return entries.map((e) => (e.li ? e : { li: e }));
   }
   return [
-    { li: gizmoWidget(), mount: (li) => mountGizmo(stage(li), { fill: GIZMO_FILL, pixelRatio: gizmoPixelRatio(), tilt: GIZMO_TILT, controls: ["ptt"], onDeviceClick: () => openProject(li) }).destroy },
+    { li: gizmoWidget(), mount: (li) => mountGizmo(stage(li), { fill: GIZMO_FILL, pixelRatio: gizmoPixelRatio(), tilt: GIZMO_TILT, controls: ["ptt"], onDeviceClick: () => openWork(li) }).destroy },
     { li: sharedAbout },
     { li: oddboxWidget() },
     { li: castWidget() },
@@ -887,15 +896,23 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 // work only): the copy nearest the middle of the screen
 function pickTiles() {
   const best = new Map();
+  let nearest = null;
   for (const li of stack.children) {
+    const d = Math.abs(li.offsetLeft - stack.scrollLeft + li.offsetWidth / 2 - innerWidth / 2);
+    if (!nearest || d < nearest.d) nearest = { li, d };
     if (li.classList.contains("widget--glass")) continue;
     const slot = slots.get(li);
-    const d = Math.abs(li.offsetLeft - stack.scrollLeft + li.offsetWidth / 2 - innerWidth / 2);
     if (!best.has(slot) || d < best.get(slot).d) best.set(slot, { li, d });
   }
   const picked = [...best.entries()].sort((a, b) => a[0] - b[0]);
-  // the one you were looking at when the cards went up starts selected
-  if (!best.has(activeSlot)) activeSlot = [...best.entries()].sort((a, b) => a[1].d - b[1].d)[0]?.[0] ?? null;
+  // the one you were looking at when the cards went up starts selected; the
+  // about card counts as Gizmo's (the first project, beside it), however far
+  // the row has been nudged while it's still the one in the middle
+  if (!best.has(activeSlot)) {
+    activeSlot = nearest?.li.classList.contains("widget--glass")
+      ? picked[0]?.[0] ?? null
+      : [...best.entries()].sort((a, b) => a[1].d - b[1].d)[0]?.[0] ?? null;
+  }
   return picked.map(([, v]) => v.li);
 }
 
@@ -955,6 +972,9 @@ function clearShrink() {
     li.classList.remove("is-tile", "is-active");
   }
   tiles = null;
+  // back in the row: the next time the cards go up, they pick again from
+  // whatever is in the middle then
+  activeSlot = null;
   stack.classList.remove("is-shrinking", "is-tiles");
   document.documentElement.style.removeProperty("--shrink");
 }
