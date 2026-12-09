@@ -372,7 +372,9 @@ html[data-layout="row"] .stack > * {
 }
 /* the PLAY pieces' stages are --spill times their slot's width: across,
    the slot widens by that much so a piece can't draw over its neighbour */
-html[data-layout="row"] .stack > .widget--bare {
+/* (PLAY only: WORK's Gizmo 1 is bare too, but its device sits inside its
+   slot, so it keeps the same gap as the cards beside it) */
+html[data-layout="row"] .stack--play > .widget--bare {
   margin-inline: calc(var(--col) * (var(--spill, 1) - 1) / 2);
 }
 /* down the page, each WORK card's own height (--r) reads fine; side by

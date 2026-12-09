@@ -359,7 +359,8 @@ let stackGap = 0;
 // The list runs down the page or across it (the layout button). These
 // say which way, so the endless wrap, the lazy mounts and the centring
 // all follow it. Down, the window scrolls; across, the list scrolls itself.
-let row = false;
+// the page starts in whichever layout index.html sets (the row, for now)
+let row = document.documentElement.dataset.layout === "row";
 const along = (r) => (row ? { start: r.left, end: r.right, mid: r.left + r.width / 2 } : { start: r.top, end: r.bottom, mid: r.top + r.height / 2 });
 const viewLength = () => (row ? innerWidth : innerHeight);
 const lengthOf = (el) => {
@@ -720,7 +721,7 @@ const LAYOUTS = [
   { id: "row", label: "Horizontal row" },
 ];
 const layoutBtn = document.querySelector(".note-layout");
-let layoutIndex = 0;
+let layoutIndex = row ? 1 : 0;
 let layoutAnim = null;
 
 function labelLayout() {
